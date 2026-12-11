@@ -1,0 +1,19 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    database_url: str = "sqlite:///./typeform.db"
+    turso_auth_token: str | None = None
+    default_creator_email: str = "creator@example.com"
+    default_creator_name: str = "Default Creator"
+    frontend_origin: str = "http://localhost:3000"
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
