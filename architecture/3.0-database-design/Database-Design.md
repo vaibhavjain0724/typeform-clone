@@ -1,4 +1,4 @@
-# Typeform Clone: Database Design
+# typeformCLONE: Database Design
 
 SQLite-compatible (Turso libSQL in production) · 8 tables · Version 1.0 · Derived from the requirements document
 

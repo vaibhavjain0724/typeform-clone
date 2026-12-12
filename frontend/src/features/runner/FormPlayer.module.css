@@ -21,3 +21,11 @@
   .enterForward,.enterBack { animation: fade-in 150ms ease both; }
   .exitForward,.exitBack { animation: fade-out 150ms ease both; }
 }
+
+/* A quiet, full-viewport respondent canvas keeps attention on one decision. */
+.stage{isolation:isolate;background-color:var(--bg);background-image:linear-gradient(var(--bg-overlay,transparent),var(--bg-overlay,transparent)),var(--bg-image,none);background-position:center;background-size:var(--bg-size,cover)}
+.screenFrame{will-change:transform,opacity}
+.submitting{color:var(--q-60);font-size:16px;letter-spacing:.01em}
+.submitError{border-radius:5px}
+@media(min-width:768px){.stage:not(.embedded) .screenFrame{padding-top:4px}}
+@media(prefers-reduced-motion:reduce){.screenFrame{will-change:auto}}

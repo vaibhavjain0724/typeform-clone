@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.cache import encode, get_cache
 from app.core.errors import AppError
 from app.models import Answer, AnswerCounter, Form, FormVersion, Outbox, Question, Response
 from app.schemas.responses import ResponseDetail, ResponsePage, ResponseRow, SubmitBody, SubmitResult
@@ -70,6 +71,12 @@ class PublicFormService:
         self.session = session
 
     def get_by_slug(self, slug: str) -> dict:
+        cached = get_cache().get(f"form:{slug}")
+        if cached:
+            try:
+                return json.loads(cached)
+            except (TypeError, json.JSONDecodeError):
+                pass
         form = self.session.scalar(select(Form).where(Form.slug == slug, Form.status == "published"))
         if form is None:
             raise AppError("form_unavailable", 404, "This form is not available")
@@ -77,7 +84,9 @@ class PublicFormService:
                                       .order_by(FormVersion.version_number.desc()).limit(1))
         if version is None:
             raise AppError("form_unavailable", 404, "This form is not available")
-        return {"version": version.version_number, "snapshot": json.loads(version.snapshot)}
+        result = {"version": version.version_number, "snapshot": json.loads(version.snapshot)}
+        get_cache().set(f"form:{slug}", encode(result), 3600)
+        return result
 
 
 class ResponseService:
@@ -163,6 +172,7 @@ class ResponseService:
             self.session.add(Outbox(type="response.submitted", payload=json.dumps({"form_id": form.id})))
             self.session.flush()
             result = SubmitResult(response_id=response.id, completed_at=completed_at)
+        get_cache().delete(f"stats:{form.id}")
         return result, False
 
     def list(self, form_id: int, creator_id: int, cursor: str | None, limit: int) -> ResponsePage:
@@ -203,6 +213,12 @@ class StatsService:
         form = self.session.scalar(select(Form).where(Form.id == form_id, Form.creator_id == creator_id))
         if form is None:
             raise AppError("not_found", 404, "Form not found")
+        cached = get_cache().get(f"stats:{form_id}")
+        if cached:
+            try:
+                return json.loads(cached)
+            except (TypeError, json.JSONDecodeError):
+                pass
         questions = list(self.session.scalars(select(Question).where(Question.form_id == form_id,
                                                                   Question.is_deleted == 0).order_by(Question.position)))
         result = []
@@ -241,4 +257,6 @@ class StatsService:
                     select(Answer).where(Answer.question_id == question.id).order_by(Answer.id.desc()).limit(10))]
             result.append({"question_id": question.id, "type": question.type, "title": question.title,
                            "answered": answered, "buckets": buckets, "average": average, "recent": recent})
-        return {"form_id": form_id, "response_count": form.response_count, "questions": result}
+        summary = {"form_id": form_id, "response_count": form.response_count, "questions": result}
+        get_cache().set(f"stats:{form_id}", encode(summary), 30)
+        return summary

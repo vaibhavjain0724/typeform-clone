@@ -4,3 +4,37 @@
 .recentAnswers{border-top:1px solid #eee;margin-top:14px;padding-top:12px}.recentAnswers strong{font-size:11px;color:#555}.recentAnswers p{font-size:11px;color:#686962;border-bottom:1px solid #f0f0ec;padding:7px 0;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 
 .tabs button{border:0;background:transparent;color:#77786f;padding:0 0 12px;cursor:pointer;font:inherit}.tabs button[aria-selected=true]{color:#2b756c;border-bottom:2px solid #2b756c;font-weight:650}
+
+/* Results workspace shares the same quiet editorial system as the builder. */
+.page{min-height:100dvh;background:var(--surface-muted);color:var(--ink);font-family:var(--font)}
+.state{background:var(--surface-muted);color:var(--ink-muted)}
+.header{height:66px;padding:0 max(22px,calc((100vw - 1120px)/2));gap:18px;background:var(--surface);border-color:var(--line)}
+.back,.allForms{color:var(--accent-strong)}.crumb{color:var(--ink-muted)}
+.content{max-width:1120px;padding:54px 28px 80px}
+.titleRow h1{font-size:clamp(32px,4vw,46px);font-weight:550;letter-spacing:-.045em}
+.eyebrow{color:var(--accent-strong);font-size:11px}
+.status{border-radius:4px;background:var(--surface-muted);color:var(--ink-muted)}
+.status.live{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent-strong)}
+.tabs{gap:28px;border-color:var(--line);color:var(--ink-muted)}
+.tabs button{color:var(--ink-muted)}.tabs button[aria-selected=true]{color:var(--accent-strong);border-color:var(--accent)}
+.metrics{gap:1px;background:var(--line);border:1px solid var(--line)}
+.metric{border:0;border-radius:0;background:var(--surface);padding:20px 22px}
+.metric span{color:var(--ink-muted)}.metric strong{color:var(--ink);font-size:30px;letter-spacing:-.04em}
+.sectionHeading h2,.statsSection>h2{color:var(--ink);font-weight:600;letter-spacing:-.02em}
+.sectionHeading p{color:var(--ink-muted)}
+.refresh,.moreButton{border-color:var(--line);border-radius:5px;background:var(--surface);color:var(--ink-muted)}
+.refresh:hover,.moreButton:hover:not(:disabled){border-color:var(--accent);color:var(--accent-strong)}
+.responseTableWrap,.statCard,.empty,.noStats{border-color:var(--line);border-radius:6px;background:var(--surface)}
+.table{color:var(--ink-muted)}.table th{background:var(--surface-muted);color:var(--ink-muted)}.table th,.table td{border-color:var(--line)}
+.responseLink,.openButton{color:var(--accent-strong)}
+.empty{color:var(--ink-muted)}.empty h3{color:var(--ink)}.empty p{color:var(--ink-muted)}
+.statCard{padding:21px;box-shadow:0 4px 18px rgb(25 41 35 / 3%)}
+.questionType{color:var(--accent-strong)}.statCard h3{color:var(--ink);font-size:16px}
+.answered,.average,.average strong,.recentAnswers strong,.recentAnswers p{color:var(--ink-muted)}
+.track{background:color-mix(in srgb,var(--accent) 13%,var(--surface-muted))}.track i{background:var(--accent)}
+.bucket small{color:var(--ink-muted)}
+.drawer{background:var(--surface);color:var(--ink);box-shadow:-12px 0 45px rgb(0 0 0 / 18%)}
+.drawer>header{border-color:var(--line)}.drawer>header h2{color:var(--ink)}.drawer>header button{color:var(--ink-muted)}
+.submitted{color:var(--ink-muted)}.answerList article{border-color:var(--line);border-radius:5px;background:var(--surface-raised)}.answerList h3{color:var(--ink)}.answerList p{color:var(--ink-muted)}
+.notice{background:var(--ink);color:var(--surface)}
+@media(max-width:650px){.content{padding:32px 16px}.header{padding:0 14px;gap:10px}.metrics{grid-template-columns:1fr}.metric{padding:14px 16px}.metric strong{font-size:25px}.statsGrid{grid-template-columns:1fr}}

@@ -9,6 +9,7 @@ import { formApi, formKeys, useCreateForm, useForms } from "@/lib/api/forms";
 import type { FormSummary } from "@/lib/api/types";
 import { Modal } from "@/components/ui/Modal";
 import { Toast, type ToastTone } from "@/components/ui/Toast";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import styles from "./FormsDashboard.module.css";
 
 type Dialog = { kind: "rename" | "delete" | "share"; form: FormSummary; value?: string } | null;
@@ -87,8 +88,9 @@ export function FormsDashboard() {
   return (
     <main className={styles.shell}>
       <header className={styles.topbar}>
-        <Link href="/forms" className={styles.brand}>form<span>flow</span></Link>
+        <Link href="/forms" className={styles.brand}>typeformCLONE</Link>
         <nav className={styles.workspaceNav} aria-label="Workspace features"><Link href="/integrations">Integrations</Link><Link href="/team">Team</Link><Link href="/payments">Payments</Link></nav>
+        <ThemeToggle />
         <div className={styles.avatar} aria-label="Default creator">V</div>
       </header>
       <div className={styles.content}>

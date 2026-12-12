@@ -1,11 +1,13 @@
 import json
 import logging
 import time
+import asyncio
 from datetime import datetime, timezone
 from urllib.request import Request, urlopen
 
 from sqlalchemy import select
 
+from app.core.cache import get_cache
 from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.models import Outbox
@@ -42,7 +44,13 @@ def process_one() -> tuple[bool, int]:
                 slug = payload.get("slug")
                 if not isinstance(slug, str) or not slug:
                     raise ValueError("Publish event has no slug")
+                get_cache().delete(f"form:{slug}")
                 notify_frontend(slug)
+            elif event.type == "response.submitted":
+                payload = json.loads(event.payload)
+                form_id = payload.get("form_id")
+                if isinstance(form_id, int):
+                    get_cache().delete(f"stats:{form_id}")
             event.status = "done"
             event.processed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
             event.attempts = attempt
@@ -67,6 +75,17 @@ def run() -> None:
             time.sleep(1)
         elif attempt:
             time.sleep(min(2 ** (attempt - 1), 8))
+
+
+async def run_async() -> None:
+    while True:
+        processed, attempt = await asyncio.to_thread(process_one)
+        if not processed:
+            await asyncio.sleep(10)
+        elif attempt:
+            await asyncio.sleep(min(2 ** (attempt - 1), 8))
+        else:
+            await asyncio.sleep(2)
 
 
 if __name__ == "__main__":

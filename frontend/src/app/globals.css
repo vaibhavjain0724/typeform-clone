@@ -1,26 +1,47 @@
 :root {
   color-scheme: light;
-  --q: #303936;
+  color-scheme: light;
+  --q: #242d2a;
   --a: #287e78;
-  --btn: #246f69;
+  --btn: #155c57;
   --btn-text: #fff;
-  --bg: #fff;
-  --radius: 4px;
-  --font: "Source Sans 3", "Source Sans Pro", system-ui, sans-serif;
+  --bg: #fbfaf8;
+  --radius: 5px;
+  --font: "Source Sans 3", "Source Sans Pro", Inter, system-ui, sans-serif;
   --error: #b42318;
   --surface: #fff;
-  --surface-muted: #f6f8f7;
-  --ink: #25312e;
-  --ink-muted: #52615d;
+  --surface-muted: #f5f4f1;
+  --ink: #242d2a;
+  --ink-muted: #5b6662;
   --accent: #287e78;
   --accent-strong: #155c57;
-  --line: #dce4e1;
+  --line: #e2e4df;
+  --shadow-soft: 0 12px 36px rgb(31 44 39 / 6%);
+  --surface-raised: #fff;
   --a-08: color-mix(in srgb, var(--a) 8%, transparent);
   --a-20: color-mix(in srgb, var(--a) 20%, transparent);
   --a-30: color-mix(in srgb, var(--a) 30%, transparent);
   --a-60: color-mix(in srgb, var(--a) 60%, transparent);
   --q-60: color-mix(in srgb, var(--q) 60%, transparent);
   --ease: cubic-bezier(.4, 0, .2, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --q: #eeeae2;
+  --bg: #151a18;
+  --surface: #1d2421;
+  --surface-raised: #232b28;
+  --surface-muted: #111614;
+  --ink: #eeeae2;
+  --ink-muted: #aab4af;
+  --line: #343e39;
+  --accent: #73b7aa;
+  --accent-strong: #91d1c3;
+  --btn: #267d72;
+  --btn-text: #fff;
+  --error: #ff938b;
+  --shadow-soft: 0 18px 44px rgb(0 0 0 / 22%);
 }
 
 * {
@@ -34,12 +55,15 @@ body {
 }
 
 body {
-  color: var(--q);
-  background: var(--bg);
+  color: var(--ink);
+  background: var(--surface-muted);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+
+button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+button { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
 
 button,
 input,
@@ -57,3 +81,8 @@ select {
   color: var(--btn-text);
   background: var(--btn);
 }
+
+.themeToggle { display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:6px;color:var(--ink-muted);background:var(--surface);cursor:pointer;font-size:12px;font-weight:600; }
+.themeToggle:hover { color:var(--ink);border-color:var(--accent);background:var(--surface-raised); }
+.themeToggle span:first-child { font-size:15px; }
+@media (max-width:520px) { .themeToggle { min-width:38px;justify-content:center;padding:0 8px; }.themeToggleLabel { display:none; } }

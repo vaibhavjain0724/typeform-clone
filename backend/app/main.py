@@ -1,19 +1,38 @@
+import asyncio
 import logging
 import uuid
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import get_settings
+from app.core.cache import close_cache
 from app.core.errors import AppError, error_body
+from app.core.ratelimit import limiter
 from app.routers import forms, public, system
+from app.worker.outbox import run_async
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger("typeform_clone")
-app = FastAPI(title="Typeform Clone API", version="0.1.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    worker = asyncio.create_task(run_async(), name="outbox-worker")
+    try:
+        yield
+    finally:
+        worker.cancel()
+        with suppress(asyncio.CancelledError):
+            await worker
+        close_cache()
+
+
+app = FastAPI(title="typeformCLONE API", version="0.1.0", lifespan=lifespan)
+app.state.limiter = limiter
 MAX_REQUEST_BYTES = 256 * 1024
 settings = get_settings()
 app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_origin], allow_credentials=True,
@@ -54,6 +73,15 @@ async def handle_database_error(request: Request, _exc: SQLAlchemyError):
     logger.exception("Database error request_id=%s", getattr(request.state, "request_id", ""))
     return JSONResponse(status_code=500, content=error_body("internal_error", "An unexpected error occurred",
                                                               getattr(request.state, "request_id", "")))
+
+
+@app.exception_handler(RateLimitExceeded)
+async def handle_rate_limit(request: Request, _exc: RateLimitExceeded):
+    response = JSONResponse(status_code=429, content=error_body(
+        "rate_limited", "Too many requests. Try again shortly.",
+        getattr(request.state, "request_id", "")))
+    response.headers["Retry-After"] = "60"
+    return response
 
 
 app.include_router(forms.router)

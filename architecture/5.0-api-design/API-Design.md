@@ -1,4 +1,4 @@
-# Typeform Clone: API Design
+# typeformCLONE: API Design
 
 Version 2.0 · Derived from the implemented FastAPI routes, Pydantic schemas, and integration tests.
 

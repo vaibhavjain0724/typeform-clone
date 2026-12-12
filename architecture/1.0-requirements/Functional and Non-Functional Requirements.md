@@ -1,4 +1,4 @@
-# Typeform Clone: Functional and Non-Functional Requirements
+# typeformCLONE: Functional and Non-Functional Requirements
 
 SDE Fullstack assignment · Next.js (TypeScript) on Vercel · FastAPI on Render · SQLite-compatible database · Version 1.0
 

@@ -10,6 +10,7 @@ import { toPlayerForm } from "@/lib/form-adapter";
 import { validateQuestionConfig } from "@/question-types/registry";
 import { Modal } from "@/components/ui/Modal";
 import { Toast, type ToastTone } from "@/components/ui/Toast";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { FormPlayer } from "@/features/runner/FormPlayer";
 import { useBuilderStore } from "./store";
 import { QuestionList } from "./QuestionList";
@@ -264,6 +265,7 @@ export function BuilderExperience({ formId }: { formId: number }) {
         <span /> {saveStatus === "saving" ? "Saving" : saveStatus === "error" ? "Save error" : "Saved"}
       </span>
       <div className={styles.headerActions}>
+        <ThemeToggle />
         <Link href={`/forms/${formId}/results`} className={styles.headerLink}>Results</Link>
         {form.status === "published" && <button className={styles.headerLink} onClick={async () => {
           try {

@@ -1,4 +1,4 @@
-# Typeform Clone: High-Level Design
+# typeformCLONE: High-Level Design
 
 Next.js on Vercel · FastAPI on Render · Turso (SQLite-compatible) · Optional Upstash Redis · Version 1.0 · Consistent with the requirements, database design and LLD
 

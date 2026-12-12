@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { formApi, formKeys, useForm } from "@/lib/api/forms";
 import type { ResponseDetail } from "@/lib/api/types";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import styles from "./ResultsExperience.module.css";
 
 export function ResultsExperience({ formId }: { formId: number }) {
@@ -31,7 +32,7 @@ export function ResultsExperience({ formId }: { formId: number }) {
   const title = form.data.title;
 
   return <main className={styles.page}>
-    <header className={styles.header}><Link href={`/forms/${formId}/edit`} className={styles.back}>‹ Builder</Link><span className={styles.crumb}>Results</span><Link href="/forms" className={styles.allForms}>All forms</Link></header>
+    <header className={styles.header}><Link href={`/forms/${formId}/edit`} className={styles.back}>‹ Builder</Link><span className={styles.crumb}>Results</span><Link href="/forms" className={styles.allForms}>All forms</Link><ThemeToggle /></header>
     <div className={styles.content}>
       <div className={styles.titleRow}><div><p className={styles.eyebrow}>RESULTS</p><h1>{title}</h1></div><span className={`${styles.status} ${form.data.status === "published" ? styles.live : ""}`}>{form.data.status}</span></div>
       <nav className={styles.tabs} role="tablist" aria-label="Results views"><button type="button" role="tab" aria-selected={activeTab === "responses"} onClick={() => setActiveTab("responses")}>Responses</button><button type="button" role="tab" aria-selected={activeTab === "insights"} onClick={() => setActiveTab("insights")}>Insights</button></nav>

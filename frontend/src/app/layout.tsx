@@ -3,7 +3,7 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Formflow — forms that feel human",
+  title: "typeformCLONE",
   description: "Build thoughtful forms and collect responses one question at a time.",
 };
 

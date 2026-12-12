@@ -1,4 +1,4 @@
-# Formflow
+# typeformCLONE
 
 A full-stack Typeform-style form builder and one-question-at-a-time respondent experience for the SDE Fullstack assignment.
 
@@ -9,13 +9,13 @@ A full-stack Typeform-style form builder and one-question-at-a-time respondent e
 - Immutable publish snapshots and public no-auth `/f/{slug}` links.
 - Conversational respondent player with welcome/ending screens, 450 ms CSS transitions, keyboard and mobile controls, progress, validation, draft restoration, idempotent submissions and transient retry handling.
 - Results summary, paginated response table and individual response drawer rendered against its immutable submitted version.
-- SQLite schema, migration and seeded forms/responses; a durable outbox worker invalidates Next.js tagged public form data after publish/unpublish.
+- Turso-hosted SQLite-compatible schema, migration and seeded forms/responses; a durable outbox worker invalidates Next.js tagged public form data after publish/unpublish.
 
 ## Technology
 
 - Frontend: Next.js App Router, React, strict TypeScript, CSS Modules/custom properties, TanStack Query, Zustand, dnd-kit and Zod.
 - Backend: Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2 and Alembic.
-- Database: SQLite locally; the configured SQLAlchemy URL supports the documented Turso/libSQL production option.
+- Database: Turso/libSQL using the SQLite-compatible `sqlalchemy-libsql` driver.
 
 ## Architecture and data ownership
 
@@ -39,6 +39,7 @@ uvicorn app.main:app --reload
 ```
 
 The API runs at `http://localhost:8000`; interactive docs are at `http://localhost:8000/docs`.
+The checked-in example points at the project Turso database. Set `TURSO_AUTH_TOKEN` in `backend/.env` before running migrations or starting the API; keep this token out of source control.
 
 ### 2. Frontend
 
@@ -69,7 +70,7 @@ The worker processes publish/unpublish outbox events and calls the Next.js `/api
 
 | Variable | Component | Purpose | Default |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | Backend | SQLAlchemy database URL | `sqlite:///./typeform.db` |
+| `DATABASE_URL` | Backend | SQLAlchemy/libSQL database URL | Turso URL in `backend/.env.example` |
 | `TURSO_AUTH_TOKEN` | Backend | Auth token for remote libSQL | unset |
 | `DEFAULT_CREATOR_EMAIL` | Backend | Simplified creator identity | `creator@example.com` |
 | `DEFAULT_CREATOR_NAME` | Backend | Seeded creator name | `Default Creator` |

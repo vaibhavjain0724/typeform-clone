@@ -1,4 +1,4 @@
-# Typeform Clone: Low-Level Design
+# typeformCLONE: Low-Level Design
 
 FastAPI and SQLAlchemy on Render · Next.js on Vercel · Builds on the requirements and the 8-table database design · Version 1.0
 

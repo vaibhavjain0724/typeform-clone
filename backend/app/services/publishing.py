@@ -4,6 +4,7 @@ import secrets
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.cache import get_cache
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.models import Form, FormVersion, Outbox
@@ -47,6 +48,7 @@ class PublishingService:
             form.updated_at = utc_now()
             self.session.add(Outbox(type="form.published", payload=json.dumps({"form_id": form.id, "slug": form.slug})))
             slug = form.slug
+        get_cache().delete(f"form:{slug}")
         return {"form_id": form_id, "status": "published", "slug": slug,
                 "public_url": f"{get_settings().public_base_url.rstrip('/')}/f/{slug}", "version": number}
 
@@ -58,4 +60,7 @@ class PublishingService:
             form.status = "draft"
             form.updated_at = utc_now()
             self.session.add(Outbox(type="form.unpublished", payload=json.dumps({"form_id": form.id, "slug": form.slug})))
+            slug = form.slug
+        if slug:
+            get_cache().delete(f"form:{slug}")
 

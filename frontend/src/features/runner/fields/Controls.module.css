@@ -35,3 +35,14 @@
 @media (hover: none) { .ratingButton { width: 40px; height: 40px; } }
 @media (max-width: 767px) { .choice { width: 100%; } .rating { gap: 8px; } .ratingLabels { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .choice,.ratingButton { transition: none; } .error { animation-duration: 1ms; } }
+
+.textControl input,.textControl textarea,.dropdown > input{padding:10px 0 13px;border-bottom-color:var(--a-30);font-size:var(--input-size,32px);letter-spacing:-.02em}
+.textControl input::placeholder,.textControl textarea::placeholder,.dropdown > input::placeholder{color:var(--q-60);opacity:.58}
+.choiceList{gap:10px}
+.choice{min-height:54px;padding:9px 15px;border-color:var(--a-30);border-radius:calc(var(--radius) + 2px);background:color-mix(in srgb,var(--bg) 88%,var(--a) 12%)}
+.choice:hover{border-color:var(--a);background:color-mix(in srgb,var(--bg) 80%,var(--a) 20%)}
+.choice.selected{border-color:var(--a);background:color-mix(in srgb,var(--bg) 76%,var(--a) 24%)}
+.ratingButton{width:54px;height:54px;border-color:var(--a-30);border-radius:calc(var(--radius) + 2px);background:color-mix(in srgb,var(--bg) 88%,var(--a) 12%)}
+.ratingButton:hover{border-color:var(--a)}
+.dropdownList{border-color:var(--a-30);box-shadow:0 12px 34px rgb(0 0 0 / 12%)}
+@media(max-width:767px){.choice{min-height:50px}.ratingButton{width:46px;height:46px}}
