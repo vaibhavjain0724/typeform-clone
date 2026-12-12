@@ -195,12 +195,14 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
     dispatch({ type: "ANSWER", ref, value });
   }, []);
 
-  const commitActive = useCallback(() => {
+  const commitActive = useCallback((selectedAnswer?: { ref: string; value: unknown }) => {
     const current = stateRef.current;
     if (current.status !== "question" || isAnimating.current) return;
     const field = fields[current.index];
     if (!field) return;
-    const validation = validateAnswer(field, current.answers[field.ref]);
+    if (selectedAnswer && selectedAnswer.ref !== field.ref) return;
+    const currentValue = selectedAnswer ? selectedAnswer.value : current.answers[field.ref];
+    const validation = validateAnswer(field, currentValue);
     if (!validation.valid) {
       dispatch({ type: "COMMIT", ref: field.ref, error: validation.error });
       return;
@@ -269,9 +271,9 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
     });
   }, [ensureStarted, idempotencyKey]);
 
-  const onAutoCommit = useCallback(() => {
+  const onAutoCommit = useCallback((ref: string, value: unknown) => {
     if (autoCommitTimer.current) window.clearTimeout(autoCommitTimer.current);
-    autoCommitTimer.current = window.setTimeout(commitActive, 350);
+    autoCommitTimer.current = window.setTimeout(() => commitActive({ ref, value }), 350);
   }, [commitActive]);
 
   const keyHandler = useCallback((event: KeyboardEvent) => {
@@ -309,7 +311,7 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
           onAnswer(field.ref, selected.includes(choice.ref) ? selected.filter((item) => item !== choice.ref) : [...selected, choice.ref]);
         } else {
           onAnswer(field.ref, choice.ref);
-          onAutoCommit();
+          onAutoCommit(field.ref, choice.ref);
         }
       } else if (letter >= 0 && letter === (field.properties?.choices?.length ?? 0) && field.properties?.allow_other_choice) {
         event.preventDefault();
@@ -318,13 +320,13 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
     } else if (field.type === "yes_no" && ["y", "n"].includes(event.key.toLowerCase())) {
       event.preventDefault();
       onAnswer(field.ref, event.key.toLowerCase() === "y");
-      onAutoCommit();
+      onAutoCommit(field.ref, event.key.toLowerCase() === "y");
     } else if (field.type === "rating" && /^[0-9]$/.test(event.key)) {
       const value = event.key === "0" ? 10 : Number(event.key);
       if (value <= (field.properties?.steps ?? 5)) {
         event.preventDefault();
         onAnswer(field.ref, value);
-        onAutoCommit();
+        onAutoCommit(field.ref, value);
       }
     } else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && active instanceof HTMLElement) {
       const group = active.closest("[role='radiogroup'],[role='group']");
@@ -348,7 +350,8 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
       const field = fields[view.index];
       if (!field) return null;
       return <QuestionScreen field={field} answer={view.answers[field.ref]} error={state.errors[field.ref]} index={view.index}
-        count={fields.length} showLetters={definition.settings.showLetters} onAnswer={(value) => onAnswer(field.ref, value)} onCommit={commitActive} />;
+        count={fields.length} showLetters={definition.settings.showLetters} onAnswer={(value) => onAnswer(field.ref, value)}
+        onCommit={() => commitActive()} onAutoCommit={onAutoCommit} />;
     }
     if (view.status === "ending") return <EndingScreen screen={definition.thankyou_screens[0] ?? { ref: "thank-you", title: "Thanks for your response!" }} />;
     if (view.status === "submitting") return <section className={styles.submitting} aria-live="polite">Submitting your response…</section>;
@@ -369,7 +372,7 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
       {renderView(getView(state))}
     </div>
     {progressError && state.status === "question" && <div className={styles.progressError} role="status"><span>Your progress could not be saved. {progressError}</span><button onClick={retryProgress}>Retry saving</button></div>}
-    {submissionError && <div className={styles.submitError} role="alert"><span>{submissionError}</span><button onClick={commitActive}>Try again</button></div>}
+    {submissionError && <div className={styles.submitError} role="alert"><span>{submissionError}</span><button onClick={() => commitActive()}>Try again</button></div>}
     {state.status === "question" && <NavArrows previous={() => goTo(state.index - 1)} next={() => goTo(state.index + 1)}
       previousDisabled={state.index === 0} nextDisabled={state.index === fields.length - 1} hidden={!definition.settings.showNavArrows} />}
   </main>;

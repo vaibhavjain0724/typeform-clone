@@ -13,9 +13,9 @@ export function WelcomeScreen({ screen, onStart }: { screen: PlayerScreen; onSta
   </section>;
 }
 
-export function QuestionScreen({ field, answer, error, index, count, showLetters, onAnswer, onCommit }:
+export function QuestionScreen({ field, answer, error, index, count, showLetters, onAnswer, onCommit, onAutoCommit }:
   { field: PlayerField; answer: unknown; error?: string; index: number; count: number; showLetters: boolean;
-    onAnswer: (value: unknown) => void; onCommit: () => void }) {
+    onAnswer: (value: unknown) => void; onCommit: () => void; onAutoCommit: (ref: string, value: unknown) => void }) {
   const refToken = new RegExp(`@${field.ref}(?![\\w])`, "g");
   const title = field.title.replace(refToken, typeof answer === "string" || typeof answer === "number" ? String(answer) : "");
   return <section className={styles.screen} aria-labelledby={`${field.ref}-title`}>
@@ -26,7 +26,7 @@ export function QuestionScreen({ field, answer, error, index, count, showLetters
       </div>
       {field.properties?.description && <p className={styles.description}>{field.properties.description}</p>}
       <div className={`${styles.control} ${error ? styles.invalidControl : ""}`}>
-        <QuestionField field={field} value={answer} error={error} showLetters={showLetters} onChange={onAnswer} onAutoCommit={onCommit} />
+        <QuestionField field={field} value={answer} error={error} showLetters={showLetters} onChange={onAnswer} onAutoCommit={onAutoCommit} />
         {error && ["short_text", "long_text", "email", "number"].includes(field.type) &&
           <p className={styles.error} id={`${field.ref}-error`} role="alert">⚠ {error}</p>}
       </div>

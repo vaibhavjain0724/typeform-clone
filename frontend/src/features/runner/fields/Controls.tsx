@@ -10,7 +10,7 @@ export interface RespondProps {
   error?: string;
   showLetters: boolean;
   onChange: (value: unknown) => void;
-  onAutoCommit: () => void;
+  onAutoCommit: (ref: string, value: unknown) => void;
 }
 
 export function TextControl({ field, value, error, onChange, multiline = false, inputType = "text" }: RespondProps & { multiline?: boolean; inputType?: string }) {
@@ -51,7 +51,7 @@ export function MultipleChoiceControl({ field, value, error, showLetters, onChan
       return;
     }
     onChange(ref);
-    onAutoCommit();
+    onAutoCommit(field.ref, ref);
   };
   return (
     <div className={styles.choiceGroup} role={multiple ? "group" : "radiogroup"} aria-label={field.title} aria-describedby={error ? `${field.ref}-error` : undefined}>
@@ -83,7 +83,7 @@ export function YesNoControl({ field, value, error, onChange, onAutoCommit }: Re
   return <div className={styles.choiceGroup} role="radiogroup" aria-label={field.title} aria-describedby={error ? `${field.ref}-error` : undefined}>
     <div className={`${styles.choiceList} ${styles.yesNo}`}>
       {([true, false] as const).map((answer, index) => <button key={String(answer)} type="button" role="radio" aria-checked={value === answer}
-        className={`${styles.choice} ${value === answer ? styles.selected : ""}`} onClick={() => { onChange(answer); onAutoCommit(); }}>
+        className={`${styles.choice} ${value === answer ? styles.selected : ""}`} onClick={() => { onChange(answer); onAutoCommit(field.ref, answer); }}>
         <span className={styles.badge} aria-hidden="true">{index === 0 ? "Y" : "N"}</span>{answer ? "Yes" : "No"}
       </button>)}
     </div>
@@ -97,7 +97,7 @@ export function RatingControl({ field, value, error, onChange, onAutoCommit }: R
     <div className={styles.rating} role="radiogroup" aria-label={field.title} aria-describedby={error ? `${field.ref}-error` : undefined}>
       {Array.from({ length: scale }, (_, index) => index + 1).map((rating) => <button key={rating} type="button" role="radio"
         aria-checked={value === rating} className={`${styles.ratingButton} ${value === rating ? styles.ratingSelected : ""}`}
-        onClick={() => { onChange(rating); onAutoCommit(); }}>{rating}</button>)}
+        onClick={() => { onChange(rating); onAutoCommit(field.ref, rating); }}>{rating}</button>)}
     </div>
     <div className={styles.ratingLabels}><span>Not likely</span><span>Very likely</span></div>
     {error && <p className={styles.error} id={`${field.ref}-error`} role="alert">⚠ {error}</p>}

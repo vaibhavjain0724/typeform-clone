@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.cache import encode, get_cache
 from app.core.errors import AppError
+from app.core.timestamps import iso_utc
 from app.models import Answer, AnswerCounter, Form, FormVersion, Outbox, Question, Response
 from app.schemas.responses import (ResponseDetail, ResponsePage, ResponseProgressBody,
                                    ResponseProgressResult, ResponseRow, ResponseStartBody,
@@ -110,7 +111,7 @@ class ResponseService:
                 raise AppError("conflict", 409, "Idempotency key is in use by another form")
             if existing.version_id != version.id:
                 raise AppError("conflict", 409, "Idempotency key is in use by another form version")
-            return ResponseStartResult(response_id=existing.id, started_at=existing.started_at), False
+            return ResponseStartResult(response_id=existing.id, started_at=iso_utc(existing.started_at)), False
 
         started_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         self.session.commit()
@@ -120,7 +121,7 @@ class ResponseService:
                 if existing:
                     if existing.form_id != form.id or existing.version_id != version.id:
                         raise AppError("conflict", 409, "Idempotency key is in use by another form")
-                    result = ResponseStartResult(response_id=existing.id, started_at=existing.started_at)
+                    result = ResponseStartResult(response_id=existing.id, started_at=iso_utc(existing.started_at))
                     created = False
                 else:
                     response = Response(form_id=form.id, version_id=version.id,
@@ -137,7 +138,7 @@ class ResponseService:
                 raise
             if existing.form_id != form.id or existing.version_id != version.id:
                 raise AppError("conflict", 409, "Idempotency key is in use by another form")
-            result = ResponseStartResult(response_id=existing.id, started_at=existing.started_at)
+            result = ResponseStartResult(response_id=existing.id, started_at=iso_utc(existing.started_at))
             created = False
         if created:
             get_cache().delete(f"stats:{form.id}")
@@ -214,7 +215,7 @@ class ResponseService:
             if existing.form_id != form.id:
                 raise AppError("conflict", 409, "Idempotency key is in use by another form")
             if existing.status == "completed":
-                return SubmitResult(response_id=existing.id, completed_at=existing.completed_at or ""), False
+                return SubmitResult(response_id=existing.id, completed_at=iso_utc(existing.completed_at) or ""), False
 
         snapshot = json.loads(version.snapshot)
         questions = {str(item["id"]): item for item in snapshot["questions"]}
@@ -243,7 +244,7 @@ class ResponseService:
         with self.session.begin():
             response = self.session.scalar(select(Response).where(Response.idempotency_key == body.idempotency_key))
             if response and response.status == "completed":
-                return SubmitResult(response_id=response.id, completed_at=response.completed_at or ""), False
+                return SubmitResult(response_id=response.id, completed_at=iso_utc(response.completed_at) or ""), False
             if response and response.form_id != form.id:
                 raise AppError("conflict", 409, "Idempotency key is in use by another form")
             if response:
@@ -252,7 +253,7 @@ class ResponseService:
                 response.completed_at = completed_at
             else:
                 response = Response(form_id=form.id, version_id=version.id, idempotency_key=body.idempotency_key,
-                                    status="completed", completed_at=completed_at)
+                                    status="completed", started_at=completed_at, completed_at=completed_at)
                 self.session.add(response)
                 self.session.flush()
             existing_answers = {str(answer.question_id): answer for answer in self.session.scalars(
@@ -304,7 +305,7 @@ class ResponseService:
         mapped: dict[int, dict[str, object]] = {r.id: {} for r in rows}
         for answer in answers:
             mapped[answer.response_id][str(answer.question_id)] = json.loads(answer.value)
-        return ResponsePage(items=[ResponseRow(id=r.id, completed_at=r.completed_at or "", answers=mapped[r.id]) for r in rows],
+        return ResponsePage(items=[ResponseRow(id=r.id, completed_at=iso_utc(r.completed_at) or "", answers=mapped[r.id]) for r in rows],
                             next_cursor=encode_cursor(offset + limit) if has_more else None)
 
     def get(self, form_id: int, response_id: int, creator_id: int) -> ResponseDetail:
@@ -315,7 +316,7 @@ class ResponseService:
             raise AppError("not_found", 404, "Response not found")
         version = self.session.get(FormVersion, response.version_id)
         answers = self.session.scalars(select(Answer).where(Answer.response_id == response.id))
-        return ResponseDetail(id=response.id, version=version.version_number, completed_at=response.completed_at or "",
+        return ResponseDetail(id=response.id, version=version.version_number, completed_at=iso_utc(response.completed_at) or "",
                               snapshot=json.loads(version.snapshot),
                               answers={str(answer.question_id): json.loads(answer.value) for answer in answers})
 

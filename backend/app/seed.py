@@ -92,9 +92,12 @@ def seed(session_factory=SessionLocal) -> None:
             answer_templates = seed_form["answers"](0)
             for response_number in range(15):
                 values = answer_templates[response_number % len(answer_templates)]
+                completed_at = datetime.now(timezone.utc) - timedelta(days=response_number)
+                started_at = completed_at - timedelta(minutes=3)
                 response = Response(form_id=form.id, version_id=version.id,
                                     idempotency_key=f"seed:{seed_form['slug']}:{response_number}", status="completed",
-                                    completed_at=(datetime.now(timezone.utc) - timedelta(days=response_number)).isoformat().replace("+00:00", "Z"))
+                                    started_at=started_at.isoformat(timespec="seconds").replace("+00:00", "Z"),
+                                    completed_at=completed_at.isoformat(timespec="seconds").replace("+00:00", "Z"))
                 session.add(response)
                 session.flush()
                 for question, value in zip(questions, values, strict=True):

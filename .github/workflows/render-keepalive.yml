@@ -19,4 +19,4 @@ jobs:
     timeout-minutes: 1
     steps:
       - name: Check Render API health
-        run: curl --fail --silent --show-error --max-time 20 https://typeformclone-api.onrender.com/health
+        run: curl --fail --silent --show-error --max-time 20 https://typeform-clone-ydui.onrender.com/health

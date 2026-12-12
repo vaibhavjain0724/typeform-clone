@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
+from app.core.timestamps import iso_utc
 from app.models import Answer, Form, FormVersion, Question, Response
 
 
@@ -109,8 +110,8 @@ class ExportService:
                         values.append(_spreadsheet_safe(_answer_text(answer, question)) if answer != "" else "")
                     yield write_row([
                         response.id,
-                        _spreadsheet_safe(response.started_at),
-                        _spreadsheet_safe(response.completed_at or ""),
+                        _spreadsheet_safe(iso_utc(response.started_at) or ""),
+                        _spreadsheet_safe(iso_utc(response.completed_at) or ""),
                         response.status,
                         *values,
                     ])
