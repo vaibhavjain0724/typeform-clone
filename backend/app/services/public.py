@@ -3,13 +3,16 @@ import math
 import re
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.cache import encode, get_cache
 from app.core.errors import AppError
 from app.models import Answer, AnswerCounter, Form, FormVersion, Outbox, Question, Response
-from app.schemas.responses import ResponseDetail, ResponsePage, ResponseRow, SubmitBody, SubmitResult
+from app.schemas.responses import (ResponseDetail, ResponsePage, ResponseProgressBody,
+                                   ResponseProgressResult, ResponseRow, ResponseStartBody,
+                                   ResponseStartResult, SubmitBody, SubmitResult)
 from app.services.forms import decode_cursor, encode_cursor
 
 
@@ -93,6 +96,109 @@ class ResponseService:
     def __init__(self, session: Session):
         self.session = session
 
+    def start(self, slug: str, body: ResponseStartBody) -> tuple[ResponseStartResult, bool]:
+        form = self.session.scalar(select(Form).where(Form.slug == slug, Form.status == "published"))
+        if form is None:
+            raise AppError("form_unavailable", 404, "This form is not available")
+        version = self.session.scalar(select(FormVersion).where(FormVersion.form_id == form.id,
+                                      FormVersion.version_number == body.version))
+        if version is None:
+            raise AppError("form_unavailable", 404, "The submitted form version is not available")
+        existing = self.session.scalar(select(Response).where(Response.idempotency_key == body.idempotency_key))
+        if existing:
+            if existing.form_id != form.id:
+                raise AppError("conflict", 409, "Idempotency key is in use by another form")
+            if existing.version_id != version.id:
+                raise AppError("conflict", 409, "Idempotency key is in use by another form version")
+            return ResponseStartResult(response_id=existing.id, started_at=existing.started_at), False
+
+        started_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        self.session.commit()
+        try:
+            with self.session.begin():
+                existing = self.session.scalar(select(Response).where(Response.idempotency_key == body.idempotency_key))
+                if existing:
+                    if existing.form_id != form.id or existing.version_id != version.id:
+                        raise AppError("conflict", 409, "Idempotency key is in use by another form")
+                    result = ResponseStartResult(response_id=existing.id, started_at=existing.started_at)
+                    created = False
+                else:
+                    response = Response(form_id=form.id, version_id=version.id,
+                                        idempotency_key=body.idempotency_key, status="in_progress",
+                                        started_at=started_at)
+                    self.session.add(response)
+                    self.session.flush()
+                    result = ResponseStartResult(response_id=response.id, started_at=started_at)
+                    created = True
+        except IntegrityError:
+            self.session.rollback()
+            existing = self.session.scalar(select(Response).where(Response.idempotency_key == body.idempotency_key))
+            if existing is None:
+                raise
+            if existing.form_id != form.id or existing.version_id != version.id:
+                raise AppError("conflict", 409, "Idempotency key is in use by another form")
+            result = ResponseStartResult(response_id=existing.id, started_at=existing.started_at)
+            created = False
+        if created:
+            get_cache().delete(f"stats:{form.id}")
+        return result, created
+
+    def save_progress(self, slug: str, body: ResponseProgressBody) -> ResponseProgressResult:
+        form = self.session.scalar(select(Form).where(Form.slug == slug, Form.status == "published"))
+        if form is None:
+            raise AppError("form_unavailable", 404, "This form is not available")
+        version = self.session.scalar(select(FormVersion).where(FormVersion.form_id == form.id,
+                                      FormVersion.version_number == body.version))
+        if version is None:
+            raise AppError("form_unavailable", 404, "The submitted form version is not available")
+        response = self.session.scalar(select(Response).where(Response.idempotency_key == body.idempotency_key))
+        if response is None or response.form_id != form.id:
+            raise AppError("response_not_started", 409, "Start this response before saving progress")
+        if response.version_id != version.id:
+            raise AppError("conflict", 409, "Response belongs to another form version")
+        if response.status != "in_progress":
+            raise AppError("response_completed", 409, "This response has already been completed")
+
+        snapshot = json.loads(version.snapshot)
+        questions = {str(item["id"]): item for item in snapshot["questions"]}
+        unknown = set(body.answers) - set(questions)
+        if unknown:
+            raise AppError("unknown_question", 422, "Answers include a question not in this form version")
+        clean: dict[str, object] = {}
+        errors: dict[str, str] = {}
+        for question_id, raw in body.answers.items():
+            if is_empty(raw):
+                continue
+            try:
+                clean[question_id] = validate_answer(questions[question_id], raw)
+            except ValueError as exc:
+                errors[question_id] = str(exc)
+        if errors:
+            raise AppError("validation_failed", 422, "Some answers are invalid", errors)
+
+        self.session.commit()
+        with self.session.begin():
+            response = self.session.scalar(select(Response).where(Response.idempotency_key == body.idempotency_key))
+            if response is None or response.form_id != form.id or response.version_id != version.id:
+                raise AppError("response_not_started", 409, "Start this response before saving progress")
+            if response.status != "in_progress":
+                raise AppError("response_completed", 409, "This response has already been completed")
+            existing_answers = {str(answer.question_id): answer for answer in self.session.scalars(
+                select(Answer).where(Answer.response_id == response.id))}
+            for question_id, answer in existing_answers.items():
+                if question_id not in clean:
+                    self.session.delete(answer)
+            for question_id, value in clean.items():
+                answer = existing_answers.get(question_id)
+                encoded = json.dumps(value, separators=(",", ":"))
+                if answer:
+                    answer.value = encoded
+                else:
+                    self.session.add(Answer(response_id=response.id, question_id=int(question_id), value=encoded))
+            self.session.flush()
+            result = ResponseProgressResult(response_id=response.id, saved_answers=len(clean))
+        return result
+
     def submit(self, slug: str, body: SubmitBody) -> tuple[SubmitResult | None, bool]:
         form = self.session.scalar(select(Form).where(Form.slug == slug, Form.status == "published"))
         if form is None:
@@ -149,10 +255,19 @@ class ResponseService:
                                     status="completed", completed_at=completed_at)
                 self.session.add(response)
                 self.session.flush()
+            existing_answers = {str(answer.question_id): answer for answer in self.session.scalars(
+                select(Answer).where(Answer.response_id == response.id))}
+            for qid, answer in existing_answers.items():
+                if qid not in clean:
+                    self.session.delete(answer)
             for qid, value in clean.items():
                 question_id = int(qid)
-                self.session.add(Answer(response_id=response.id, question_id=question_id,
-                                        value=json.dumps(value, separators=(",", ":"))))
+                encoded = json.dumps(value, separators=(",", ":"))
+                answer = existing_answers.get(qid)
+                if answer:
+                    answer.value = encoded
+                else:
+                    self.session.add(Answer(response_id=response.id, question_id=question_id, value=encoded))
                 counters = [(question_id, "_answered")]
                 question = questions[qid]
                 if question["type"] == "multiple_choice":
@@ -216,9 +331,18 @@ class StatsService:
         cached = get_cache().get(f"stats:{form_id}")
         if cached:
             try:
-                return json.loads(cached)
+                cached_summary = json.loads(cached)
+                if all(key in cached_summary for key in ("starts", "completions", "dropoffs", "completion_rate")):
+                    return cached_summary
             except (TypeError, json.JSONDecodeError):
                 pass
+        status_counts = dict(self.session.execute(
+            select(Response.status, func.count(Response.id)).where(Response.form_id == form_id)
+            .group_by(Response.status)
+        ).all())
+        starts = sum(status_counts.values())
+        completions = status_counts.get("completed", 0)
+        dropoffs = starts - completions
         questions = list(self.session.scalars(select(Question).where(Question.form_id == form_id,
                                                                   Question.is_deleted == 0).order_by(Question.position)))
         result = []
@@ -257,6 +381,9 @@ class StatsService:
                     select(Answer).where(Answer.question_id == question.id).order_by(Answer.id.desc()).limit(10))]
             result.append({"question_id": question.id, "type": question.type, "title": question.title,
                            "answered": answered, "buckets": buckets, "average": average, "recent": recent})
-        summary = {"form_id": form_id, "response_count": form.response_count, "questions": result}
+        summary = {"form_id": form_id, "response_count": form.response_count, "starts": starts,
+                   "completions": completions, "dropoffs": dropoffs,
+                   "completion_rate": round(completions * 100 / starts, 1) if starts else 0.0,
+                   "questions": result}
         get_cache().set(f"stats:{form_id}", encode(summary), 30)
         return summary

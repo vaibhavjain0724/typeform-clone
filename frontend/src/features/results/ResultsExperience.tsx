@@ -17,6 +17,7 @@ export function ResultsExperience({ formId }: { formId: number }) {
   const responses = useQuery({ queryKey: [...formKeys.detail(formId), "responses", pageCursor], queryFn: () => formApi.responses(formId, pageCursor), enabled: Number.isInteger(formId) && formId > 0 });
   const [selected, setSelected] = useState<ResponseDetail | null>(null);
   const [responseError, setResponseError] = useState("");
+  const [exporting, setExporting] = useState(false);
   const [activeTab, setActiveTab] = useState<"responses" | "insights">("responses");
   const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (selected) closeButton.current?.focus(); }, [selected]);
@@ -25,6 +26,26 @@ export function ResultsExperience({ formId }: { formId: number }) {
     setResponseError("");
     try { setSelected(await formApi.response(formId, id)); }
     catch (error) { setResponseError(error instanceof Error ? error.message : "Could not open response"); }
+  }
+
+  async function exportResponses() {
+    setExporting(true);
+    setResponseError("");
+    try {
+      const { blob, filename } = await formApi.exportResponses(formId);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setResponseError(error instanceof Error ? error.message : "Could not export responses");
+    } finally {
+      setExporting(false);
+    }
   }
 
   if (form.isPending) return <main className={styles.state} role="status">Loading results…</main>;
@@ -38,12 +59,14 @@ export function ResultsExperience({ formId }: { formId: number }) {
       <nav className={styles.tabs} role="tablist" aria-label="Results views"><button type="button" role="tab" aria-selected={activeTab === "responses"} onClick={() => setActiveTab("responses")}>Responses</button><button type="button" role="tab" aria-selected={activeTab === "insights"} onClick={() => setActiveTab("insights")}>Insights</button></nav>
       {summary.isError && <p role="alert" className={styles.error}>{summary.error.message}</p>}
       <section className={styles.metrics} aria-label="Response summary">
-        <article className={styles.metric}><span>Total responses</span><strong>{summary.data?.response_count ?? form.data.response_count}</strong></article>
-        <article className={styles.metric}><span>Questions</span><strong>{summary.data?.questions.length ?? form.data.questions.length}</strong></article>
-        <article className={styles.metric}><span>Answers recorded</span><strong>{summary.data?.questions.reduce((total, question) => total + question.answered, 0) ?? 0}</strong></article>
+        <article className={styles.metric}><span>Starts</span><strong>{summary.data?.starts ?? "—"}</strong></article>
+        <article className={styles.metric}><span>Completions</span><strong>{summary.data?.completions ?? form.data.response_count}</strong></article>
+        <article className={styles.metric}><span>Drop-offs</span><strong>{summary.data?.dropoffs ?? "—"}</strong></article>
+        <article className={styles.metric}><span>Completion rate</span><strong>{summary.data ? `${summary.data.completion_rate.toFixed(1)}%` : "—"}</strong></article>
       </section>
+      <p className={styles.secondaryStats}>{summary.data?.questions.length ?? form.data.questions.length} questions <span aria-hidden="true">·</span> {summary.data?.questions.reduce((total, question) => total + question.answered, 0) ?? 0} answers recorded</p>
       {activeTab === "responses" && <section className={styles.resultsSection}>
-        <div className={styles.sectionHeading}><div><h2>Responses</h2><p>Individual submissions to your form</p></div><button className={styles.refresh} onClick={() => { void summary.refetch(); void responses.refetch(); }}>Refresh</button></div>
+        <div className={styles.sectionHeading}><div><h2>Responses</h2><p>Individual submissions to your form</p></div><div className={styles.responseActions}><button className={styles.refresh} onClick={() => { void summary.refetch(); void responses.refetch(); }}>Refresh</button><button className={styles.exportButton} onClick={() => void exportResponses()} disabled={exporting}>{exporting ? "Preparing CSV…" : "↓  Export CSV"}</button></div></div>
         {responses.isPending ? <p className={styles.empty}>Loading responses…</p> : responses.isError ? <div className={styles.empty} role="alert"><p>{responses.error.message}</p><button onClick={() => void responses.refetch()}>Try again</button></div> : responses.data.items.length === 0 ? <div className={styles.empty}><span aria-hidden="true">◌</span><h3>No responses yet</h3><p>Share your published form to start collecting responses.</p></div> : <div className={styles.responseTableWrap}><table className={styles.table}><thead><tr><th>Response</th><th>Submitted</th>{form.data.questions.map((question) => <th key={question.id}>{question.title}</th>)}<th aria-label="Open"></th></tr></thead><tbody>{responses.data.items.map((item, index) => <tr key={item.id}><td><button className={styles.responseLink} onClick={() => void openResponse(item.id)}>Response {pageIndex * 25 + responses.data!.items.length - index}</button></td><td>{new Date(item.completed_at).toLocaleString()}</td>{form.data.questions.map((question) => <td key={question.id}>{displayQuestionAnswer(question, item.answers[String(question.id)])}</td>)}<td><button className={styles.openButton} aria-label={`View response ${item.id}`} onClick={() => void openResponse(item.id)}>→</button></td></tr>)}</tbody></table></div>}
         {(pageIndex > 0 || responses.data?.next_cursor) && <div className={styles.pagination}><button className={styles.moreButton} disabled={pageIndex === 0} onClick={() => setPageIndex((index) => Math.max(0, index - 1))}>Previous</button><span>Page {pageIndex + 1}</span><button className={styles.moreButton} disabled={!responses.data?.next_cursor} onClick={() => { if (!responses.data?.next_cursor) return; setPageCursors((cursors) => [...cursors.slice(0, pageIndex + 1), responses.data!.next_cursor!]); setPageIndex((index) => index + 1); }}>Next</button></div>}
       </section>}

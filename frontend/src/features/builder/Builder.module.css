@@ -77,3 +77,43 @@
   .questionItem{flex:0 0 220px;min-width:220px;max-width:260px}
   .saveIndicator{font-size:12px}
 }
+
+/* Keep the editor controls usable on narrow screens without shrinking labels. */
+.builderShell { min-height: 100dvh; }
+.builderHeader { min-width: 0; }
+.headerActions { min-width: 0; }
+.builderGrid { min-width: 0; }
+.canvas { min-width: 0; }
+.questionCanvasCard { min-width: 0; }
+.questionTitleInput { min-width: 0; overflow-wrap: anywhere; font-size: clamp(21px,2.4vw,30px); line-height: 1.3; }
+.questionCanvasCard:focus-within { border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); }
+.headerLink:focus-visible,.previewButton:focus-visible,.publishButton:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.previewButton:hover,.headerLink:hover { border-color: var(--accent); color: var(--accent-strong); }
+.canvasDeleteAction { min-height: 38px; }
+@media(max-width:650px) {
+  .builderHeader { height: auto; min-height: 62px; flex-wrap: wrap; gap: 6px 9px; padding: 8px 12px; }
+  .backLink { flex: 0 0 25px; width: 25px; }
+  .formTitle { flex: 1 1 110px; min-width: 0; max-width: none; padding-inline: 5px; }
+  .saveIndicator { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
+  .headerActions { order: 2; display: flex; flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 0; }
+  .headerLink,.previewButton,.publishButton { min-height: 38px; padding: 0 10px; font-size: 12px; }
+  .builderGrid { min-height: calc(100dvh - 108px); }
+  .leftPane { padding: 14px 12px; }
+  .paneHeading { margin-bottom: 10px; }
+  .addMenu { margin-top: 10px; }
+  .canvas { padding: 22px 12px; }
+  .questionCanvasCard { padding: 20px 16px; }
+  .inlineQuestionHeading { gap: 8px; }
+  .canvasIndex { padding-top: 7px; }
+  .canvasDescription,.previewControl { margin-left: 0; }
+  .previewControl { margin-top: 26px; }
+  .canvasFooter { margin-top: 12px; }
+}
+@media(max-width:360px) {
+  .headerActions { justify-content: flex-start; }
+  .questionTitleInput { font-size: 19px; }
+  .questionCanvasCard { padding-inline: 13px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .questionItem,.headerLink,.previewButton,.publishButton { transition: none; }
+}

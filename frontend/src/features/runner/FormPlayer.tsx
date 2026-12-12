@@ -23,6 +23,8 @@ export interface FormPlayerProps {
   preview?: boolean;
   embedded?: boolean;
   showWelcome?: boolean;
+  onStart?: (idempotencyKey: string) => Promise<void>;
+  onProgress?: (answers: Record<string, unknown>, idempotencyKey: string) => Promise<void>;
   onSubmit?: (answers: Record<string, unknown>, idempotencyKey: string) => Promise<void>;
 }
 
@@ -34,11 +36,18 @@ function isTextTarget(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 }
 
+function hasMeaningfulAnswer(value: unknown): boolean {
+  if (value === undefined || value === null || value === "") return false;
+  if (Array.isArray(value)) return value.some(hasMeaningfulAnswer);
+  if (typeof value === "object" && "other" in value) return hasMeaningfulAnswer(value.other);
+  return true;
+}
+
 function getView(state: RunnerState): VisualState {
   return { status: state.status, index: state.index, answers: state.answers, dir: state.dir };
 }
 
-export function FormPlayer({ definition, slug, version = 1, preview = false, embedded = false, showWelcome = true, onSubmit }: FormPlayerProps) {
+export function FormPlayer({ definition, slug, version = 1, preview = false, embedded = false, showWelcome = true, onStart, onProgress, onSubmit }: FormPlayerProps) {
   const welcome = showWelcome ? definition.welcome_screens[0] : undefined;
   const [state, dispatch] = useReducer(runnerReducer, initialRunnerState(Boolean(welcome)));
   const [outgoing, setOutgoing] = useState<VisualState | null>(null);
@@ -50,8 +59,31 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
   const submitLock = useRef(false);
   const autoCommitTimer = useRef<number | undefined>(undefined);
   const transitionTimer = useRef<number | undefined>(undefined);
+  const progressTimer = useRef<number | undefined>(undefined);
   const onSubmitRef = useRef(onSubmit);
+  const onStartRef = useRef(onStart);
+  const onProgressRef = useRef(onProgress);
+  const startedKeyRef = useRef("");
+  const startRequestRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+  const progressQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const lastProgressSignatureRef = useRef("");
+  const [progressError, setProgressError] = useState("");
   useEffect(() => { onSubmitRef.current = onSubmit; }, [onSubmit]);
+  useEffect(() => { onStartRef.current = onStart; }, [onStart]);
+  useEffect(() => { onProgressRef.current = onProgress; }, [onProgress]);
+  const ensureStarted = useCallback((key: string) => {
+    if (preview || !slug || !onStartRef.current || startedKeyRef.current === key) return Promise.resolve();
+    if (startRequestRef.current?.key === key) return startRequestRef.current.promise;
+    const promise = Promise.resolve().then(() => onStartRef.current?.(key)).then(() => {
+      startedKeyRef.current = key;
+      setProgressError("");
+    }).catch((error: unknown) => {
+      if (startRequestRef.current?.key === key) startRequestRef.current = null;
+      throw error;
+    });
+    startRequestRef.current = { key, promise };
+    return promise;
+  }, [preview, slug]);
   useEffect(() => { stateRef.current = state; }, [state]);
   const fields = definition.fields;
   const storageKey = !preview && slug ? `tf:${slug}:${version}` : null;
@@ -94,6 +126,39 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
       try { localStorage.setItem(storageKey, JSON.stringify({ idempotencyKey, answers: state.answers, index: state.index })); } catch { /* Continue without persistence. */ }
     }
   }, [hydrated, idempotencyKey, state, storageKey]);
+
+  useEffect(() => {
+    if (!hydrated || !idempotencyKey || state.status !== "question" || !Object.values(state.answers).some(hasMeaningfulAnswer)) return;
+    void ensureStarted(idempotencyKey).catch((error: unknown) => {
+      setProgressError(error instanceof Error ? error.message : "Your response start could not be saved.");
+    });
+  }, [ensureStarted, hydrated, idempotencyKey, state.answers, state.status]);
+
+  useEffect(() => {
+    const started = idempotencyKey && (startedKeyRef.current === idempotencyKey || startRequestRef.current?.key === idempotencyKey);
+    const hasAnswer = Object.values(state.answers).some(hasMeaningfulAnswer);
+    if (!hydrated || !idempotencyKey || state.status !== "question" || (!hasAnswer && !started) || preview || !slug || !onProgressRef.current) return;
+    const signature = JSON.stringify(state.answers);
+    if (signature === lastProgressSignatureRef.current) return;
+    const answers = state.answers;
+    const key = idempotencyKey;
+    progressTimer.current = window.setTimeout(() => {
+      lastProgressSignatureRef.current = signature;
+      const pending = progressQueueRef.current.catch(() => undefined).then(async () => {
+        await ensureStarted(key);
+        await onProgressRef.current?.(answers, key);
+        setProgressError("");
+      });
+      progressQueueRef.current = pending.catch((error: unknown) => {
+        lastProgressSignatureRef.current = "";
+        setProgressError(error instanceof Error ? error.message : "Your answer could not be saved.");
+      });
+    }, 650);
+    return () => {
+      if (progressTimer.current) window.clearTimeout(progressTimer.current);
+      progressTimer.current = undefined;
+    };
+  }, [ensureStarted, hydrated, idempotencyKey, preview, slug, state.answers, state.index, state.status]);
 
   useEffect(() => {
     if (welcome || preview) return;
@@ -161,7 +226,13 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
     submitLock.current = true;
     void (async () => {
       try {
-        if (!preview && onSubmitRef.current) await onSubmitRef.current(validateAll(fields, state.answers).clean, idempotencyKey);
+        if (!preview && onSubmitRef.current) {
+          await ensureStarted(idempotencyKey).catch((error: unknown) => {
+            setProgressError(error instanceof Error ? error.message : "Response tracking is temporarily unavailable.");
+          });
+          await progressQueueRef.current;
+          await onSubmitRef.current(validateAll(fields, state.answers).clean, idempotencyKey);
+        }
         if (storageKey) { try { localStorage.removeItem(storageKey); } catch { /* Submission succeeded without storage access. */ } }
         window.setTimeout(() => transitionTo({ type: "SUBMIT_DONE" }, 1), 550);
       } catch (error) {
@@ -177,12 +248,26 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
         }
       }
     })();
-  }, [fields, idempotencyKey, preview, state.answers, state.status, storageKey, transitionTo]);
+  }, [ensureStarted, fields, idempotencyKey, preview, state.answers, state.status, storageKey, transitionTo]);
 
   useEffect(() => () => {
     if (autoCommitTimer.current) window.clearTimeout(autoCommitTimer.current);
     if (transitionTimer.current) window.clearTimeout(transitionTimer.current);
+    if (progressTimer.current) window.clearTimeout(progressTimer.current);
   }, []);
+
+  const retryProgress = useCallback(() => {
+    if (!idempotencyKey || !onProgressRef.current) return;
+    const answers = stateRef.current.answers;
+    const pending = progressQueueRef.current.catch(() => undefined).then(async () => {
+      await ensureStarted(idempotencyKey);
+      await onProgressRef.current?.(answers, idempotencyKey);
+      setProgressError("");
+    });
+    progressQueueRef.current = pending.catch((error: unknown) => {
+      setProgressError(error instanceof Error ? error.message : "Your answer could not be saved.");
+    });
+  }, [ensureStarted, idempotencyKey]);
 
   const onAutoCommit = useCallback(() => {
     if (autoCommitTimer.current) window.clearTimeout(autoCommitTimer.current);
@@ -283,6 +368,7 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
     <div className={`${styles.screenFrame} ${outgoing ? styles.enter : ""} ${state.dir === 1 ? styles.enterForward : styles.enterBack}`} data-active-screen="true" inert={Boolean(outgoing)}>
       {renderView(getView(state))}
     </div>
+    {progressError && state.status === "question" && <div className={styles.progressError} role="status"><span>Your progress could not be saved. {progressError}</span><button onClick={retryProgress}>Retry saving</button></div>}
     {submissionError && <div className={styles.submitError} role="alert"><span>{submissionError}</span><button onClick={commitActive}>Try again</button></div>}
     {state.status === "question" && <NavArrows previous={() => goTo(state.index - 1)} next={() => goTo(state.index + 1)}
       previousDisabled={state.index === 0} nextDisabled={state.index === fields.length - 1} hidden={!definition.settings.showNavArrows} />}

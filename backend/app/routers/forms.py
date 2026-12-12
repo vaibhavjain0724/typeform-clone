@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.core.db import get_session
@@ -6,6 +7,7 @@ from app.core.deps import get_current_creator
 from app.schemas.forms import FormCreate, FormDetail, FormSummary, FormUpdate, Page, QuestionCreate, QuestionOrder, QuestionRead, QuestionUpdate
 from app.schemas.responses import FormSummaryResult, PublishResult, ResponseDetail, ResponsePage
 from app.services.forms import FormService
+from app.services.exports import ExportService
 from app.services.questions import QuestionService
 from app.services.public import ResponseService, StatsService
 from app.services.publishing import PublishingService
@@ -100,6 +102,14 @@ def unpublish_form(form_id: int, creator_id: int = Depends(get_current_creator),
 def list_responses(form_id: int, cursor: str | None = None, limit: int = Query(default=25, ge=1, le=100),
                    creator_id: int = Depends(get_current_creator), session: Session = Depends(get_session)):
     return ResponseService(session).list(form_id, creator_id, cursor, limit)
+
+
+@router.get("/{form_id}/export.csv")
+def export_responses(form_id: int, creator_id: int = Depends(get_current_creator),
+                     session: Session = Depends(get_session)):
+    filename, content = ExportService(session).responses_csv(form_id, creator_id)
+    return StreamingResponse(content, media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 @router.get("/{form_id}/responses/{response_id}", response_model=ResponseDetail)

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "./client";
+import { apiDownload, apiRequest } from "./client";
 import type {
   FormCreateInput,
   FormDetail,
@@ -10,6 +10,8 @@ import type {
   Question,
   QuestionKind,
   QuestionUpdateInput,
+  ResponseProgressInput,
+  ResponseStartInput,
   FormSummaryResult,
   PublishedForm,
   PublicFormData,
@@ -72,8 +74,13 @@ export const formApi = {
   },
   response: (formId: number, responseId: number) =>
     apiRequest<ResponseDetail>(`/api/forms/${formId}/responses/${responseId}`),
+  exportResponses: (id: number) => apiDownload(`/api/forms/${id}/export.csv`, `form-${id}-responses.csv`),
   summary: (id: number) => apiRequest<FormSummaryResult>(`/api/forms/${id}/summary`),
   publicForm: (slug: string) => apiRequest<PublicFormData>(`/api/public/forms/${encodeURIComponent(slug)}`),
+  startResponse: (slug: string, input: ResponseStartInput) => apiRequest<{ response_id: number; started_at: string }>(
+    `/api/public/forms/${encodeURIComponent(slug)}/responses/start`, { method: "POST", body: JSON.stringify(input) }),
+  saveResponseProgress: (slug: string, input: ResponseProgressInput) => apiRequest<{ response_id: number; saved_answers: number }>(
+    `/api/public/forms/${encodeURIComponent(slug)}/responses/progress`, { method: "PUT", body: JSON.stringify(input) }),
   submit: (slug: string, input: SubmissionInput) => apiRequest<SubmissionResult>(
     `/api/public/forms/${encodeURIComponent(slug)}/responses`, { method: "POST", body: JSON.stringify(input) }),
 };

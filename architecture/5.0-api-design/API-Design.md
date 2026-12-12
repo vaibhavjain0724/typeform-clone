@@ -1,8 +1,8 @@
 # typeformCLONE: API Design
 
-Version 2.0 · Derived from the implemented FastAPI routes, Pydantic schemas, and integration tests.
+Version 2.1 · Derived from the implemented FastAPI routes, Pydantic schemas, and integration tests.
 
-This document records the implemented form/question CRUD, immutable publishing, public respondent, response-results, summary, and system health APIs. CSV export and analytics beyond the documented summaries are not implemented.
+This document records the implemented form/question CRUD, immutable publishing, public respondent, response-results, CSV export, partial-response tracking, summary, and system health APIs.
 
 ## 1. Conventions
 
@@ -315,7 +315,42 @@ Request:
 - `409`: key belongs to another form (`conflict`).
 - `422`: invalid body, unknown question (`unknown_question`), or answer validation failure (`validation_failed`). For answer validation failures, `error.fields` maps question ID strings to error messages.
 
-The server validates required answers, text lengths, email syntax, numeric finite/range constraints, boolean yes/no, rating scale, and choice IDs / allowed other text. It stores a completed response, answers, counter increments, and a `response.submitted` outbox event transactionally.
+The server validates required answers, text lengths, email syntax, numeric finite/range constraints, boolean yes/no, rating scale, and choice IDs / allowed other text. If an `in_progress` response exists for the same key, submit completes that row and updates its answers; otherwise it creates a completed response. It records the response, final answers, counter increments, and a `response.submitted` outbox event transactionally.
+
+### Start a response
+
+`POST /api/public/forms/{slug}/responses/start`
+
+Request:
+
+```json
+{"idempotency_key":"client-generated-unique-key","version":1}
+```
+
+The client calls this once when the respondent provides their first answer. The same idempotency key and version are reused for progress saves and final submit.
+
+- `201`: `{"response_id":101,"started_at":"2026-12-12T10:20:00Z"}` for a new in-progress response.
+- `200`: the same response shape for an idempotent repeat; no additional start is counted.
+- `404`: unavailable form or version (`form_unavailable`).
+- `409`: key is already assigned to another form/version (`conflict`).
+- `422`: invalid request body.
+
+### Save partial progress
+
+`PUT /api/public/forms/{slug}/responses/progress`
+
+Request:
+
+```json
+{"idempotency_key":"client-generated-unique-key","version":1,"answers":{"31":"Ada"}}
+```
+
+`answers` is the respondent's current answer map, using question IDs from the immutable version snapshot. It is validated without requiring unanswered required questions. The write upserts non-empty answers and removes answers cleared by the respondent; it does not increment completion counters.
+
+- `200`: `{"response_id":101,"saved_answers":1}`.
+- `404`: unavailable form or version (`form_unavailable`).
+- `409`: no matching in-progress start, key/version conflict, or the response is already completed.
+- `422`: unknown question or invalid supplied answer. `error.fields` maps question IDs to messages.
 
 ### List responses
 
@@ -337,8 +372,16 @@ The server validates required answers, text lengths, email syntax, numeric finit
 
 `GET /api/forms/{form_id}/summary`
 
-- `200`: `{"form_id":12,"response_count":1,"questions":[{"question_id":31,"type":"multiple_choice","title":"Choose one","answered":1,"buckets":[{"key":"c_abc","label":"Option 1","count":1,"pct":100.0}],"average":null,"recent":[]}]}`.
+- `200`: `{"form_id":12,"response_count":1,"starts":2,"completions":1,"dropoffs":1,"completion_rate":50.0,"questions":[{"question_id":31,"type":"multiple_choice","title":"Choose one","answered":1,"buckets":[{"key":"c_abc","label":"Option 1","count":1,"pct":100.0}],"average":null,"recent":[]}]}`. `response_count` equals completions; `starts` counts all response rows; `dropoffs = starts - completions`; `completion_rate = completions / starts * 100`, or `0.0` when there are no starts.
 - Choice, dropdown, yes/no, and rating questions return `buckets`. Rating returns an average. Numeric questions return their mean in `average`. Short text, long text, and email return up to 10 recent values in `recent`. Other question types use an empty buckets/recent list and null average. Percentage is relative to the number of answered responses for that question and is zero when none answered.
+- `404`: missing/unowned form.
+
+### Export responses as CSV
+
+`GET /api/forms/{form_id}/export.csv`
+
+No request body. This creator-scoped endpoint streams every response for the form, including in-progress responses. It returns `200` with `Content-Type: text/csv; charset=utf-8` and an attachment filename based on the form title. The UTF-8 CSV includes `submission_id`, `started_at`, `completed_at`, `status`, and one `Q{id}: {title}` answer column per question found in the current or historical published snapshots. Choice IDs are rendered as labels; multi-select values are joined with semicolons. RFC-compatible CSV quoting preserves commas, quotes, and multiline answers. Cells beginning with `=`, `+`, `-`, or `@` after whitespace are apostrophe-prefixed to prevent spreadsheet formula execution.
+
 - `404`: missing/unowned form.
 
 ## 7. Error format and status codes

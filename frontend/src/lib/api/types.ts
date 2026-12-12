@@ -110,6 +110,20 @@ export interface SubmissionResult {
   completed_at: string;
 }
 
+export interface ResponseStartInput {
+  idempotency_key: string;
+  version: number;
+}
+
+export interface ResponseStartResult {
+  response_id: number;
+  started_at: string;
+}
+
+export interface ResponseProgressInput extends ResponseStartInput {
+  answers: Record<string, unknown>;
+}
+
 export interface ResponseItem {
   id: number;
   completed_at: string;
@@ -142,5 +156,9 @@ export interface QuestionSummary {
 export interface FormSummaryResult {
   form_id: number;
   response_count: number;
+  starts: number;
+  completions: number;
+  dropoffs: number;
+  completion_rate: number;
   questions: QuestionSummary[];
 }

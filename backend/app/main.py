@@ -41,7 +41,8 @@ allowed_origins = sorted({
     if origin.strip()
 })
 app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True,
-                   allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"], allow_headers=["*"])
+                   allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+                   allow_headers=["*"], expose_headers=["Content-Disposition", "X-Request-ID"])
 
 
 @app.middleware("http")

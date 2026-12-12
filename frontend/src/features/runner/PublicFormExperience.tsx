@@ -9,6 +9,18 @@ import { FormPlayer } from "./FormPlayer";
 import styles from "./PublicFormExperience.module.css";
 import type { PublicFormData } from "@/lib/api/types";
 
+async function withRetry<T>(operation: () => Promise<T>): Promise<T> {
+  const delays = [1000, 2000, 4000];
+  for (let attempt = 0; ; attempt += 1) {
+    try { return await operation(); }
+    catch (error) {
+      const transient = error instanceof ApiError && (error.status === 0 || error.status >= 500);
+      if (!transient || attempt >= delays.length) throw error;
+      await new Promise((resolve) => window.setTimeout(resolve, delays[attempt]));
+    }
+  }
+}
+
 export function PublicFormExperience({ slug, initialForm }: { slug: string; initialForm?: PublicFormData }) {
   const query = useQuery({ queryKey: ["public-form", slug], queryFn: () => formApi.publicForm(slug), retry: 3,
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 5000), staleTime: 60_000,
@@ -24,17 +36,17 @@ export function PublicFormExperience({ slug, initialForm }: { slug: string; init
   </main>;
 
   return <FormPlayer definition={definition} slug={slug} version={query.data.version}
+    onStart={async (idempotencyKey) => {
+      await withRetry(() => formApi.startResponse(slug, { idempotency_key: idempotencyKey, version: query.data.version }));
+    }}
+    onProgress={async (answers, idempotencyKey) => {
+      await withRetry(() => formApi.saveResponseProgress(slug, {
+        answers, idempotency_key: idempotencyKey, version: query.data.version,
+      }));
+    }}
     onSubmit={async (answers, idempotencyKey) => {
-      const delays = [1000, 2000, 4000];
-      for (let attempt = 0; ; attempt += 1) {
-        try {
-          await formApi.submit(slug, { answers, idempotency_key: idempotencyKey, version: query.data.version });
-          return;
-        } catch (error) {
-          const transient = error instanceof ApiError && (error.status === 0 || error.status >= 500);
-          if (!transient || attempt >= delays.length) throw error;
-          await new Promise((resolve) => window.setTimeout(resolve, delays[attempt]));
-        }
-      }
+      await withRetry(() => formApi.submit(slug, {
+        answers, idempotency_key: idempotencyKey, version: query.data.version,
+      }));
     }} />;
 }

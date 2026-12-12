@@ -89,10 +89,21 @@ export function FormsDashboard() {
     <main className={styles.shell}>
       <header className={styles.topbar}>
         <Link href="/forms" className={styles.brand}>typeformCLONE</Link>
-        <nav className={styles.workspaceNav} aria-label="Workspace features"><Link href="/integrations">Integrations</Link><Link href="/team">Team</Link><Link href="/payments">Payments</Link></nav>
+        <span className={styles.workspaceName}>My workspace</span>
         <ThemeToggle />
         <div className={styles.avatar} aria-label="Default creator">V</div>
       </header>
+      <div className={styles.workspaceLayout}>
+        <aside className={styles.sidebar} aria-label="Workspace navigation">
+          <p className={styles.sidebarLabel}>Workspace</p>
+          <nav className={styles.workspaceNav} aria-label="Workspace features">
+            <Link href="/forms" aria-current="page"><span aria-hidden="true">▤</span> Forms</Link>
+            <Link href="/integrations"><span aria-hidden="true">⌁</span> Integrations</Link>
+            <Link href="/team"><span aria-hidden="true">♧</span> Team</Link>
+            <Link href="/payments"><span aria-hidden="true">◉</span> Payments</Link>
+          </nav>
+          <div className={styles.sidebarNote}><span aria-hidden="true">✳</span><p>Good questions make better conversations.</p></div>
+        </aside>
       <div className={styles.content}>
         <div className={styles.headingRow}>
           <div>
@@ -165,6 +176,7 @@ export function FormsDashboard() {
             ))}
           </section>
         )}
+      </div>
       </div>
       {dialog?.kind === "rename" && <Modal title="Rename this form" onClose={() => setDialog(null)}>
         <p className={styles.dialogCopy}>Give your form a name people will recognize.</p>

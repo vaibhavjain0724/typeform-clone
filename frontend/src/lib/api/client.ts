@@ -44,3 +44,27 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
+
+export async function apiDownload(path: string, fallbackFilename: string): Promise<{ blob: Blob; filename: string }> {
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, { headers: { Accept: "text/csv" } });
+  } catch {
+    throw new ApiError(0, {
+      code: "network_error",
+      message: "Could not connect to the server. Check your connection and try again.",
+      request_id: "",
+    });
+  }
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => undefined)) as ApiErrorBody | undefined;
+    throw new ApiError(response.status, payload?.error);
+  }
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const encodedFilename = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const quotedFilename = disposition.match(/filename="([^\"]+)"/i)?.[1];
+  const filename = encodedFilename ? decodeURIComponent(encodedFilename) : quotedFilename ?? fallbackFilename;
+  return { blob: await response.blob(), filename };
+}

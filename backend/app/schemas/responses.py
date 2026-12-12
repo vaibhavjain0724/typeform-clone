@@ -23,6 +23,25 @@ class SubmitBody(BaseModel):
     website: str | None = Field(default=None, max_length=500)
 
 
+class ResponseStartBody(BaseModel):
+    idempotency_key: str = Field(min_length=8, max_length=200)
+    version: int = Field(ge=1)
+
+
+class ResponseProgressBody(ResponseStartBody):
+    answers: dict[str, Any]
+
+
+class ResponseStartResult(BaseModel):
+    response_id: int
+    started_at: str
+
+
+class ResponseProgressResult(BaseModel):
+    response_id: int
+    saved_answers: int
+
+
 class SubmitResult(BaseModel):
     response_id: int
     completed_at: str
@@ -67,4 +86,8 @@ class QuestionSummary(BaseModel):
 class FormSummaryResult(BaseModel):
     form_id: int
     response_count: int
+    starts: int
+    completions: int
+    dropoffs: int
+    completion_rate: float
     questions: list[QuestionSummary]
