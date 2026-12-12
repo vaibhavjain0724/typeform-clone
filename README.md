@@ -71,6 +71,7 @@ Set these values in Render before serving traffic:
 | `DATABASE_URL` | Your Turso `sqlite+libsql://...?...secure=true` URL |
 | `TURSO_AUTH_TOKEN` | Turso database auth token |
 | `FRONTEND_ORIGIN` | Exact Vercel production origin, such as `https://your-app.vercel.app` (no trailing slash) |
+| `FRONTEND_ORIGINS` | Comma-separated additional allowed frontend origins; the deployed Vercel domain is included by default |
 | `PUBLIC_BASE_URL` | Same public Vercel origin, used to create respondent links |
 | `FRONTEND_REVALIDATE_URL` | `https://your-app.vercel.app/api/revalidate` |
 | `REVALIDATION_SECRET` | Keep the generated Render value; copy the same value into Vercel as a server-side variable |
@@ -101,6 +102,7 @@ The [`render-keepalive` workflow](.github/workflows/render-keepalive.yml) reques
 | `DEFAULT_CREATOR_EMAIL` | Backend | Simplified creator identity | `creator@example.com` |
 | `DEFAULT_CREATOR_NAME` | Backend | Seeded creator name | `Default Creator` |
 | `FRONTEND_ORIGIN` | Backend | Exact CORS allowed frontend origin | `http://localhost:3000` |
+| `FRONTEND_ORIGINS` | Backend | Comma-separated additional CORS origins | deployed Vercel origin |
 | `PUBLIC_BASE_URL` | Backend | Origin used for generated public links | `http://localhost:3000` |
 | `FRONTEND_REVALIDATE_URL` | Backend worker | Next.js revalidation endpoint | `http://localhost:3000/api/revalidate` |
 | `REVALIDATION_SECRET` | Both | Shared bearer secret for the worker route | unset; required for worker events |

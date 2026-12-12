@@ -35,7 +35,12 @@ app = FastAPI(title="typeformCLONE API", version="0.1.0", lifespan=lifespan)
 app.state.limiter = limiter
 MAX_REQUEST_BYTES = 256 * 1024
 settings = get_settings()
-app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_origin], allow_credentials=True,
+allowed_origins = sorted({
+    origin.strip().rstrip("/")
+    for origin in (settings.frontend_origin, *settings.frontend_origins.split(","))
+    if origin.strip()
+})
+app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True,
                    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"], allow_headers=["*"])
 
 

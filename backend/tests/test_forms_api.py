@@ -89,3 +89,13 @@ def test_payload_limit_returns_structured_413(client):
     assert response.status_code == 413
     assert response.json()["error"]["code"] == "payload_too_large"
 
+
+def test_cors_preflight_allows_deployed_vercel_origin(client):
+    response = client.options("/api/forms", headers={
+        "Origin": "https://typeform-clone-ten-mu.vercel.app",
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "content-type",
+    })
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "https://typeform-clone-ten-mu.vercel.app"
+
