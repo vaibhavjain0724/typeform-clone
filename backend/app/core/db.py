@@ -9,7 +9,10 @@ from app.core.config import get_settings
 def build_engine(database_url: str | None = None) -> Engine:
     settings = get_settings()
     url = database_url or settings.database_url
-    kwargs: dict = {"pool_pre_ping": True}
+    # A pre-ping is an extra SQL request on every checkout. For remote libSQL
+    # that network round-trip is expensive; the first real statement already
+    # detects a stale connection. Keep pre-ping for local SQLite only.
+    kwargs: dict = {"pool_pre_ping": not url.startswith("sqlite+libsql://")}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False, "timeout": 5}
     if url.startswith("sqlite+libsql://") and settings.turso_auth_token:

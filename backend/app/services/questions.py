@@ -1,10 +1,11 @@
 import json
 import secrets
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.models import Question
+from app.models import Form, Question
 from app.repositories.forms import FormRepository
 from app.repositories.questions import QuestionRepository
 from app.schemas.forms import QuestionCreate, QuestionOrder, QuestionRead, QuestionUpdate
@@ -138,10 +139,18 @@ class QuestionService:
 
     def delete(self, form_id: int, question_id: int, creator_id: int) -> None:
         with self.session.begin():
-            form = get_owned_form(self.session, form_id, creator_id)
-            question = self.questions.get_live(form.id, question_id)
-            if question is None:
+            row = self.session.execute(
+                select(Form, Question)
+                .join(Question, Question.form_id == Form.id)
+                .where(Form.id == form_id, Form.creator_id == creator_id,
+                       Question.id == question_id, Question.is_deleted == 0)
+            ).first()
+            if row is None:
+                form = self.forms.get_owned(form_id, creator_id)
+                if form is None:
+                    raise AppError("not_found", 404, "Form not found")
                 raise AppError("not_found", 404, "Question not found")
+            form, question = row
             question.is_deleted = 1
             form.updated_at = utc_now()
 
