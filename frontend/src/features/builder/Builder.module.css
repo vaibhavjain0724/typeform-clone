@@ -45,3 +45,35 @@
 .shareInput{border-color:var(--line);border-radius:5px;color:var(--ink);background:var(--surface)}
 @media(max-width:1000px){.builderGrid{grid-template-columns:220px minmax(300px,1fr)}}
 @media(max-width:650px){.builderGrid{grid-template-columns:1fr}.builderHeader{gap:8px}.canvas{padding:25px 14px}.questionCanvasCard{padding:22px}}
+
+/* Keep question navigation and actions usable with long titles and custom themes. */
+.builderGrid,.builderGrid>*{min-width:0}
+.leftPane,.questionList,.questionItem,.questionSelect{min-width:0}
+.leftPane{overflow:hidden}
+.questionItem{width:100%;overflow:hidden}
+.questionSelect{overflow:hidden}
+.questionName{display:-webkit-box;white-space:normal;overflow:hidden;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.35}
+.canvasFooter{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:14px auto 0;width:min(100%,740px)}
+.canvasFooter .canvasHint{margin:0}
+.canvasDeleteAction{border:1px solid color-mix(in srgb,#a94337 34%,var(--line));border-radius:5px;background:var(--surface);color:#a94337;padding:8px 11px;font:600 13px/1.3 var(--font);cursor:pointer}
+.canvasDeleteAction:hover{background:color-mix(in srgb,#a94337 8%,var(--surface));border-color:#a94337}
+.canvasDeleteAction:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.choiceEditBlock{display:grid;gap:3px;min-width:0}
+.choiceReorderActions{display:flex;flex:0 0 auto}
+.removeOption{justify-self:start;margin-left:28px;border:0;border-radius:4px;background:transparent;color:#a94337;padding:5px 7px;font:600 13px/1.3 var(--font);cursor:pointer}
+.removeOption:hover{background:color-mix(in srgb,#a94337 8%,var(--surface));text-decoration:underline}
+.removeOption:disabled{opacity:.45;cursor:not-allowed;text-decoration:none}
+.removeOption:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Raise compact labels to a readable minimum across the builder. */
+.questionKind{font-size:12px}
+.questionName{font-size:14px}
+.paneHeading,.inspectorTabs button,.settingField,.checkRow,.noSelection,.typeMenu button,.questionActions button,.previewTools button,.placeholderPanel p{font-size:14px}
+.toggleRow small,.settingsFooter,.settingsAutoSave,.builderSettings>p,.previewHeader span{font-size:13px!important}
+.optionsCount,.rangeFields label,.settingLabel,.choiceLetter{font-size:13px}
+.canvasHint{font-size:13px}
+.saveIndicator{font-size:13px}
+@media(max-width:650px){
+  .questionItem{flex:0 0 220px;min-width:220px;max-width:260px}
+  .saveIndicator{font-size:12px}
+}

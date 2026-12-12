@@ -288,7 +288,8 @@ export function BuilderExperience({ formId }: { formId: number }) {
     <div className={styles.builderGrid} inert={publishing}>
       <QuestionList questions={form.questions} selectedId={selectedId} onSelect={(id) => useBuilderStore.getState().selectQuestion(id)}
         onReorder={(ids) => void reorderQuestions(ids)} onAdd={(kind) => void addQuestion(kind)} />
-      {selectedQuestion ? <QuestionEditor question={selectedQuestion} onPatch={(patch) => patchQuestion(selectedQuestion.id, patch)} /> :
+      {selectedQuestion ? <QuestionEditor question={selectedQuestion} onPatch={(patch) => patchQuestion(selectedQuestion.id, patch)}
+        onDelete={() => void removeQuestion(selectedQuestion)} /> :
         <section className={styles.emptyCanvas}><div aria-hidden="true">✳</div><h1>Start with a question</h1><p>Add your first question to begin building the form.</p><button className={styles.canvasAddButton} onClick={() => void addQuestion("short_text")}>Add question</button></section>}
       <aside className={styles.inspector}>
         <div className={styles.inspectorTabs} role="tablist" aria-label="Builder panels">
@@ -303,8 +304,7 @@ export function BuilderExperience({ formId }: { formId: number }) {
             saveFormLater();
           }} />}
         {selectedQuestion && <div className={styles.questionActions}>
-          <button type="button" onClick={() => void duplicateQuestion(selectedQuestion)}>Duplicate</button>
-          <button type="button" className={styles.removeAction} onClick={() => void removeQuestion(selectedQuestion)}>Delete question</button>
+          <button type="button" onClick={() => void duplicateQuestion(selectedQuestion)}>Duplicate question</button>
         </div>}
       </aside>
     </div>
