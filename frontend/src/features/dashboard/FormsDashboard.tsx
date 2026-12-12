@@ -10,6 +10,7 @@ import type { FormSummary } from "@/lib/api/types";
 import { Modal } from "@/components/ui/Modal";
 import { Toast, type ToastTone } from "@/components/ui/Toast";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { MockFeature, MockLegend } from "@/features/shared/MockFeature";
 import styles from "./FormsDashboard.module.css";
 
 type Dialog = { kind: "rename" | "delete" | "share"; form: FormSummary; value?: string } | null;
@@ -91,13 +92,14 @@ export function FormsDashboard() {
     <main className={styles.shell}>
       <header className={styles.topbar}>
         <Link href="/forms" className={styles.brand}><span aria-hidden="true" className={styles.brandMark}>▮</span><span>typeformCLONE</span></Link>
-        <span className={styles.workspaceName}>mr.vjain2005&nbsp;⌄</span>
+        <span className={styles.workspaceName}><MockFeature>mr.vjain2005&nbsp;⌄</MockFeature></span>
         <nav className={styles.productNav} aria-label="Workspace sections">
-          <Link href="/forms" aria-current="page">▤&nbsp; Forms</Link><Link href="/team">♧&nbsp; Contacts</Link>
-          <Link href="/integrations">♧&nbsp; Automations</Link><Link href="/forms">⌁&nbsp; Insights</Link>
-          <Link href="/team">▧&nbsp; Pages</Link><Link href="/integrations">⌕&nbsp; Research Flow</Link>
+          <MockLegend />
+          <Link href="/forms" aria-current="page">▤&nbsp; Forms</Link><Link href="/team">♧&nbsp; <MockFeature>Contacts</MockFeature></Link>
+          <Link href="/integrations">♧&nbsp; <MockFeature>Automations</MockFeature></Link><Link href="/insights">⌁&nbsp; <MockFeature>Insights</MockFeature></Link>
+          <Link href="/pages">▧&nbsp; <MockFeature>Pages</MockFeature></Link><Link href="/integrations">⌕&nbsp; <MockFeature>Research Flow</MockFeature></Link>
         </nav>
-        <div className={styles.topbarActions}><Link href="/integrations">⊞&nbsp; Integrations</Link><Link href="/team">♙&nbsp; Brand kit</Link><button type="button" className={styles.plansButton}>View plans</button></div>
+        <div className={styles.topbarActions}><Link href="/integrations">⊞&nbsp; <MockFeature>Integrations</MockFeature></Link><Link href="/team">♙&nbsp; <MockFeature>Brand kit</MockFeature></Link><button type="button" className={styles.plansButton} disabled title="Plans are a placeholder"><MockFeature>View plans</MockFeature></button></div>
         <ThemeToggle />
         <div className={styles.avatar} aria-label="Default creator">V</div>
       </header>
@@ -105,23 +107,23 @@ export function FormsDashboard() {
         <aside className={styles.sidebar} aria-label="Workspace navigation">
           <button className={styles.sidebarCreate} onClick={createForm} disabled={create.isPending}>＋&nbsp; Create form</button>
           <label className={styles.searchBox}><span aria-hidden="true">⌕</span><span className={styles.visuallyHidden}>Search forms</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" /></label>
-          <div className={styles.workspaceSideHeading}><span>▱&nbsp; Workspaces</span><button type="button" aria-label="Add workspace">＋</button></div>
+          <div className={styles.workspaceSideHeading}><span>▱&nbsp; <MockFeature>Workspaces</MockFeature></span><button type="button" aria-label="Add workspace (mock)" title="Adding workspaces is a placeholder" disabled><MockFeature>＋</MockFeature></button></div>
           <p className={styles.sidebarLabel}>Private <span aria-hidden="true">⌃</span></p>
           <nav className={styles.workspaceNav} aria-label="Workspace features">
             <Link href="/forms" aria-current="page"><span aria-hidden="true">▱</span> My workspace <small>{forms.length}</small></Link>
           </nav>
-          <div className={styles.sidebarQuota}><span>Responses collected</span><i><b style={{ width: `${Math.min(100, totalResponses * 10)}%` }} /></i><strong>{totalResponses} <small>total</small></strong><button type="button" onClick={() => setToast({ message: "Plan upgrades are not available in this clone", tone: "info" })}>Increase response limit</button></div>
+          <div className={styles.sidebarQuota}><span>Responses collected</span><strong>{totalResponses} <small>total</small></strong><button type="button" disabled title="Response limits and plan upgrades are placeholders"><MockFeature>Response limit</MockFeature></button></div>
         </aside>
       <div className={styles.content}>
         <div className={styles.headingRow}>
           <div>
-            <h1>My workspace <button type="button" aria-label="Workspace options">···</button></h1>
-            <p className={styles.subtitle}>♙&nbsp; Invite</p>
+            <h1>My workspace <button type="button" aria-label="Workspace options (mock)" title="Workspace settings are a placeholder" disabled><MockFeature>···</MockFeature></button></h1>
+            <p className={styles.subtitle}>♙&nbsp; <MockFeature>Invite</MockFeature></p>
           </div>
-          <div className={styles.workspaceControls}><button className={styles.mobileCreate} onClick={createForm} disabled={create.isPending}>＋ Create form</button><label>▦&nbsp; <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="created">Date created</option><option value="updated">Date updated</option><option value="responses">Responses</option></select></label><button type="button" aria-pressed="true">☰&nbsp; List</button><button type="button" aria-label="Grid view">▦&nbsp; Grid</button></div>
+          <div className={styles.workspaceControls}><button className={styles.mobileCreate} onClick={createForm} disabled={create.isPending}>＋ Create form</button><label>▦&nbsp; <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="created">Date created</option><option value="updated">Date updated</option><option value="responses">Responses</option></select></label><button type="button" aria-pressed="true">☰&nbsp; List</button><button type="button" aria-label="Grid view (mock)" title="Grid view is a mock feature" disabled>▦&nbsp; <MockFeature>Grid</MockFeature></button></div>
         </div>
 
-        <section className={styles.formColumns} aria-hidden="true"><span></span><span>Contacts</span><span>Responses</span><span>Completed</span><span>Updated</span><span>Integrations</span><span></span></section>
+        <section className={styles.formColumns} aria-hidden="true"><span></span><span><MockFeature>Contacts</MockFeature></span><span>Responses</span><span><MockFeature>Completed</MockFeature></span><span>Updated</span><span><MockFeature>Integrations</MockFeature></span><span></span></section>
         <section className={styles.toolbar} aria-label="Search and sort forms">
           <label className={styles.searchBox}>
             <span aria-hidden="true">⌕</span>

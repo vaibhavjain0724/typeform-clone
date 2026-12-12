@@ -1,13 +1,13 @@
 :root {
   color-scheme: light;
-  color-scheme: light;
   --q: #2d2930;
   --a: #4a414d;
   --btn: #352c37;
   --btn-text: #fff;
   --bg: #fbfafb;
   --radius: 5px;
-  --font: "Source Sans 3", "Source Sans Pro", Inter, system-ui, sans-serif;
+  --font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--font);
   --error: #b42318;
   --surface: #fff;
   --surface-muted: #f6f5f6;

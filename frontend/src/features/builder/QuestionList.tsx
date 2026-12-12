@@ -5,6 +5,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 import type { Question, QuestionKind } from "@/lib/api/types";
 import { questionKinds, questionTypeRegistry } from "@/question-types/registry";
+import { MockFeature } from "@/features/shared/MockFeature";
 import styles from "./Builder.module.css";
 
 function SortableQuestion({ question, selected, onSelect }: { question: Question; selected: boolean; onSelect: () => void }) {
@@ -19,9 +20,10 @@ function SortableQuestion({ question, selected, onSelect }: { question: Question
   </div>;
 }
 
-export function QuestionList({ questions, selectedId, onSelect, onReorder, onAdd }: {
+export function QuestionList({ questions, selectedId, onSelect, onReorder, onAdd, welcomeEnabled, onAddWelcome, onEditEnding }: {
   questions: Question[]; selectedId: number | null; onSelect: (id: number) => void;
   onReorder: (ids: number[]) => void; onAdd: (kind: QuestionKind) => void;
+  welcomeEnabled: boolean; onAddWelcome: () => void; onEditEnding: () => void;
 }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
@@ -38,7 +40,8 @@ export function QuestionList({ questions, selectedId, onSelect, onReorder, onAdd
   }
 
   return <aside className={styles.leftPane} aria-label="Questions">
-    <div className={styles.paneHeading}><span>Content</span><span>{questions.length}</span></div>
+    <button className={styles.modePicker} type="button" disabled title="Universal mode is a mock feature"><MockFeature>Universal mode</MockFeature><span aria-hidden="true">⌄</span></button>
+    <div className={styles.paneHeading}><span>Pages</span></div>
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}>
       <SortableContext items={questions.map((question) => question.id)} strategy={verticalListSortingStrategy}>
         <div className={styles.questionList}>
@@ -46,6 +49,8 @@ export function QuestionList({ questions, selectedId, onSelect, onReorder, onAdd
         </div>
       </SortableContext>
     </DndContext>
+    <button className={styles.welcomeButton} type="button" onClick={onAddWelcome}><span aria-hidden="true">☼</span>{welcomeEnabled ? "Welcome screen" : "Add Welcome Screen"}<span aria-hidden="true">＋</span></button>
+    <div className={styles.endingsPanel}><div className={styles.endingsHeading}>Endings<button type="button" aria-label="Add another ending (mock)" title="Multiple endings are a mock feature" disabled><MockFeature>＋</MockFeature></button></div><button type="button" className={styles.endingItem} onClick={onEditEnding}>Thank you screen</button></div>
     <details className={styles.addMenu}>
       <summary><span aria-hidden="true">＋</span> Add question</summary>
       <div className={styles.typeMenu} role="menu" aria-label="Question type">
