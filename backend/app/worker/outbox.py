@@ -44,13 +44,15 @@ def process_one() -> tuple[bool, int]:
                 slug = payload.get("slug")
                 if not isinstance(slug, str) or not slug:
                     raise ValueError("Publish event has no slug")
-                get_cache().delete(f"form:{slug}")
+                if not get_cache().delete(f"form:{slug}"):
+                    raise RuntimeError("Could not invalidate the cached published form")
                 notify_frontend(slug)
             elif event.type == "response.submitted":
                 payload = json.loads(event.payload)
                 form_id = payload.get("form_id")
                 if isinstance(form_id, int):
-                    get_cache().delete(f"stats:{form_id}")
+                    if not get_cache().delete(f"stats:{form_id}"):
+                        raise RuntimeError("Could not invalidate cached response statistics")
             event.status = "done"
             event.processed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
             event.attempts = attempt

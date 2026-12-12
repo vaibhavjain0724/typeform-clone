@@ -54,17 +54,41 @@ npm run dev
 
 Open `http://localhost:3000`. The dashboard is `/forms`; seeded public forms are available at `/f/seed-customer-survey-7mQ2pL` and `/f/seed-event-registration-4xN8bC`.
 
-### 3. Cache revalidation worker
+### 3. Outbox processing
 
-Set the same non-empty `REVALIDATION_SECRET` in `backend/.env` and `frontend/.env.local`. Then run a third process:
+The API starts the outbox polling task inside its FastAPI lifespan. Set the same non-empty `REVALIDATION_SECRET` in `backend/.env` and `frontend/.env.local`. Do not start `python -m app.worker.outbox` alongside the API; that standalone command is for isolated/manual operation and would create a second consumer.
 
-```sh
-cd backend
-source .venv/bin/activate
-python -m app.worker.outbox
-```
+The worker processes publish/unpublish events and calls the Next.js `/api/revalidate` route. It retries reported transient failures up to five attempts. Public form data also has a one-hour revalidation interval.
 
-The worker processes publish/unpublish outbox events and calls the Next.js `/api/revalidate` route. It retries transient failures with exponential backoff, then marks an event failed after five attempts. The public route also revalidates its tagged backend fetch hourly.
+## Deployment
+
+The repository includes a Render Blueprint at [`render.yaml`](render.yaml). Connect the GitHub repository to Render and create the service from that Blueprint. It installs the backend package, runs `alembic upgrade head` before starting Uvicorn, listens on Render's `$PORT`, and uses `/ready` as its health check. The API and its outbox task run in the same web service; keep the service at one instance because the current worker does not claim events with a multi-instance lease.
+
+Set these values in Render before serving traffic:
+
+| Render variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Your Turso `sqlite+libsql://...?...secure=true` URL |
+| `TURSO_AUTH_TOKEN` | Turso database auth token |
+| `FRONTEND_ORIGIN` | Exact Vercel production origin, such as `https://your-app.vercel.app` (no trailing slash) |
+| `PUBLIC_BASE_URL` | Same public Vercel origin, used to create respondent links |
+| `FRONTEND_REVALIDATE_URL` | `https://your-app.vercel.app/api/revalidate` |
+| `REVALIDATION_SECRET` | Keep the generated Render value; copy the same value into Vercel as a server-side variable |
+| `REDIS_URL` | Optional Redis-compatible TLS URL; leave unset to use the in-memory rate limiter and no-cache fallback |
+
+In Vercel, import the same repository and set **Root Directory** to `frontend`. Set `NEXT_PUBLIC_API_BASE_URL` to the deployed Render API origin (for example, `https://your-api.onrender.com`) and set `REVALIDATION_SECRET` to the same value configured on Render. These variables must be available to the production build/deployment. Configure Vercel's production domain first, then use that exact origin for Render's `FRONTEND_ORIGIN`, `PUBLIC_BASE_URL` and `FRONTEND_REVALIDATE_URL`.
+
+The deployment workflow is:
+
+1. Create/verify the Turso database and store its URL and token as Render environment variables.
+2. Create the Render service from `render.yaml`; wait for the migration and `/ready` health check to pass. If the Vercel production domain is not known yet, temporarily set the three frontend URL variables to `http://localhost:3000` and replace them in step 4.
+3. Import the repository into Vercel with `frontend` as its root directory. Set the Render API URL and shared revalidation secret, then deploy.
+4. Update Render's three frontend URL variables to the final Vercel origin and redeploy the backend.
+5. Verify `/health`, `/ready`, the dashboard, a public published form, submission, results, and publish/unpublish cache revalidation on the deployed domains.
+
+The API returns `503 creator_not_seeded` on an empty database. If this is a new Turso database, run `python -m app.seed` once from the backend environment configured with that same Turso URL/token; it creates two demo forms and 30 sample responses. Do not run the seed automatically at service startup. Keep database and Redis credentials in platform secret settings; never put them in `NEXT_PUBLIC_*` variables or commit them.
+
+GitHub Actions runs backend tests and frontend lint, type checking and production build on pull requests and pushes to `main` ([workflow](.github/workflows/ci.yml)). Render and Vercel Git integrations should be configured to deploy from the intended branch after CI passes.
 
 ## Environment variables
 
@@ -74,7 +98,7 @@ The worker processes publish/unpublish outbox events and calls the Next.js `/api
 | `TURSO_AUTH_TOKEN` | Backend | Auth token for remote libSQL | unset |
 | `DEFAULT_CREATOR_EMAIL` | Backend | Simplified creator identity | `creator@example.com` |
 | `DEFAULT_CREATOR_NAME` | Backend | Seeded creator name | `Default Creator` |
-| `FRONTEND_ORIGIN` | Backend | CORS allowed origin | `http://localhost:3000` |
+| `FRONTEND_ORIGIN` | Backend | Exact CORS allowed frontend origin | `http://localhost:3000` |
 | `PUBLIC_BASE_URL` | Backend | Origin used for generated public links | `http://localhost:3000` |
 | `FRONTEND_REVALIDATE_URL` | Backend worker | Next.js revalidation endpoint | `http://localhost:3000/api/revalidate` |
 | `REVALIDATION_SECRET` | Both | Shared bearer secret for the worker route | unset; required for worker events |
@@ -126,5 +150,4 @@ pytest
 
 - Creator authentication is intentionally simplified to one seeded creator as permitted by the assignment.
 - Partial-response tracking, export CSV, branching logic, integrations and collaboration remain outside the core assignment scope.
-- The outbox worker is a separate process and must be run/deployed alongside the API and Next.js app for publish cache invalidation.
-- No hosted demo or repository deployment is configured from this workspace.
+- Deployment manifests and CI checks are provided, but the Render/Vercel services and hosted demo still need to be created and verified in their dashboards.

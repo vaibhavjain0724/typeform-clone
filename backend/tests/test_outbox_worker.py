@@ -48,3 +48,29 @@ def test_outbox_worker_keeps_failed_event_for_retry(tmp_path, monkeypatch):
     assert processed is True
     assert attempt == 1
     engine.dispose()
+
+
+def test_outbox_worker_retries_when_cache_invalidation_fails(tmp_path, monkeypatch):
+    engine = build_engine(f"sqlite:///{tmp_path / 'worker-cache-failure.db'}")
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with test_session() as session:
+        session.add(Outbox(type="form.published", payload='{"form_id":4,"slug":"survey-slug"}'))
+        session.commit()
+
+    class FailedInvalidationCache:
+        def delete(self, _key: str) -> bool:
+            return False
+
+    monkeypatch.setattr(outbox, "SessionLocal", test_session)
+    monkeypatch.setattr(outbox, "get_cache", lambda: FailedInvalidationCache())
+    monkeypatch.setattr(outbox, "notify_frontend", lambda _slug: None)
+
+    processed, attempt = outbox.process_one()
+    with test_session() as session:
+        row = session.get(Outbox, 1)
+        assert row.status == "pending"
+        assert row.attempts == 1
+    assert processed is True
+    assert attempt == 1
+    engine.dispose()

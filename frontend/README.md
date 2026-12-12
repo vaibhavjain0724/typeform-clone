@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Set `NEXT_PUBLIC_API_BASE_URL` to the FastAPI origin. Run the backend and migrations using the repository root README. To enable immutable public snapshot cache invalidation, configure the same `REVALIDATION_SECRET` in the frontend and backend, and run `python -m app.worker.outbox` from `backend/`.
+Set `NEXT_PUBLIC_API_BASE_URL` to the deployed FastAPI origin. For Vercel deployment, set the project root directory to `frontend` and configure `NEXT_PUBLIC_API_BASE_URL` plus the server-side `REVALIDATION_SECRET`. Configure the same secret on the backend. The FastAPI lifespan runs the outbox polling task; do not launch a second worker alongside the API. See the root README's Deployment section for Render and Vercel setup.
 
 ## Routes
 

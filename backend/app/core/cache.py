@@ -12,7 +12,7 @@ logger = logging.getLogger("typeform_clone.cache")
 class Cache(Protocol):
     def get(self, key: str) -> str | None: ...
     def set(self, key: str, value: str, ttl: int) -> None: ...
-    def delete(self, key: str) -> None: ...
+    def delete(self, key: str) -> bool: ...
 
 
 class NullCache:
@@ -22,8 +22,8 @@ class NullCache:
     def set(self, key: str, value: str, ttl: int) -> None:
         return None
 
-    def delete(self, key: str) -> None:
-        return None
+    def delete(self, key: str) -> bool:
+        return True
 
 
 class RedisCache:
@@ -46,11 +46,13 @@ class RedisCache:
         except Exception:
             logger.warning("Redis cache write failed", exc_info=True)
 
-    def delete(self, key: str) -> None:
+    def delete(self, key: str) -> bool:
         try:
             self.client.delete(key)
+            return True
         except Exception:
             logger.warning("Redis cache invalidation failed", exc_info=True)
+            return False
 
     def close(self) -> None:
         self.client.close()

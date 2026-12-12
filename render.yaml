@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: typeformclone-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    autoDeployTrigger: checksPass
+    buildCommand: python -m pip install .
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /ready
+    numInstances: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        value: sqlite+libsql://typeform-clone-vaibhav1751.aws-ap-south-1.turso.io?secure=true
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: FRONTEND_REVALIDATE_URL
+        sync: false
+      - key: REVALIDATION_SECRET
+        generateValue: true
+      - key: REDIS_URL
+        sync: false
