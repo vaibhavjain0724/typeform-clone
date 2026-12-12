@@ -90,6 +90,8 @@ The API returns `503 creator_not_seeded` on an empty database. If this is a new 
 
 GitHub Actions runs backend tests and frontend lint, type checking and production build on pull requests and pushes to `main` ([workflow](.github/workflows/ci.yml)). Render and Vercel Git integrations should be configured to deploy from the intended branch after CI passes.
 
+The [`render-keepalive` workflow](.github/workflows/render-keepalive.yml) requests `/health` every 10 minutes to reduce Render free-service idle spin-down. GitHub may delay scheduled runs during high load, so this is best-effort. A continuously warm Render free service uses about 720–744 of the workspace's 750 monthly free instance hours.
+
 ## Environment variables
 
 | Variable | Component | Purpose | Default |
