@@ -137,7 +137,7 @@
 .brand span:nth-child(2) { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 8px; color: white; background: #ce675d; font-size: 16px; font-weight: 500; }
 .brand::before { content: "M"; position: absolute; left: 54px; top: 14px; display: grid; width: 35px; height: 35px; place-items: center; border-radius: 8px; color: white; background: #ce675d; font-size: 16px; font-weight: 500; }
 .brand span:nth-child(2) { display: none; }
-.workspaceName { order: 1; height: 64px; margin: 0 0 0 12px; padding: 0; border: 0; font-size: 15px; font-weight: 600; }
+.workspaceName { order: 1; display: flex; align-items: center; height: 64px; margin: 0 0 0 12px; padding: 0; border: 0; font-size: 15px; font-weight: 600; line-height: 1; }
 .topbarActions { order: 2; display: flex; align-items: center; gap: 22px; height: 64px; margin-left: auto; }
 .topbarActions a { color: var(--ink-muted); text-decoration: none; font-size: 14px; }
 .topbarActions a { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -249,6 +249,23 @@
   .cardActions { position: absolute; top: calc(100% + 4px); right: 4px; max-width: calc(100vw - 32px); grid-column: auto; transform: none; overflow: visible; }
 }
 .topbar > :global(.themeToggle) { order: 3; align-self: flex-start; margin-top: 14px; }
+.navIcon { display: block; width: 18px; height: 18px; flex: 0 0 18px; }
+.productNav { gap: 3px; }
+.productNav a { gap: 7px; padding-inline: 10px; }
+.productNav a .navIcon { width: 19px; height: 19px; flex-basis: 19px; }
+.productNav .legend { margin-left: 0; margin-right: 5px; }
+.workspaceSideHeading > span { display: inline-flex; align-items: center; gap: 8px; }
+.workspaceNav a .navIcon { width: 20px; height: 20px; flex-basis: 20px; }
+.searchBox > .navIcon { width: 19px; height: 19px; flex: 0 0 19px; }
+.topbarActions a { gap: 8px; }
+.workspaceControls { gap: 6px; }
+.workspaceControls label,.workspaceControls button { gap: 8px; }
+.subtitle { display: flex; align-items: center; gap: 7px; }
+.integrationIcon .navIcon { width: 19px; height: 19px; }
 @media(max-width:680px) {
+  .productNav { gap: 1px; }
+  .productNav a { gap: 5px; padding-inline: 8px; }
+  .productNav a .navIcon { width: 17px; height: 17px; flex-basis: 17px; }
+  .productNav .legend { margin-right: 2px; }
   .topbar > :global(.themeToggle) { margin: 8px 0 0 auto; }
 }
