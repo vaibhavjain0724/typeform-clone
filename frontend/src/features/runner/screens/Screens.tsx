@@ -38,6 +38,9 @@ export function QuestionScreen({ field, answer, error, index, count, showLetters
 export function EndingScreen({ screen }: { screen: PlayerScreen }) {
   return <section className={`${styles.screen} ${styles.ending}`} aria-labelledby="ending-title">
     <div className={styles.column}>
+      <div className={styles.endingMark} aria-hidden="true">
+        <svg viewBox="0 0 72 72" role="presentation"><circle cx="36" cy="36" r="32" /><path d="m22 37 10 10 20-22" /></svg>
+      </div>
       <h1 id="ending-title" tabIndex={-1}>{screen.title}</h1>
       {screen.properties?.description && <p className={styles.description}>{screen.properties.description}</p>}
     </div>

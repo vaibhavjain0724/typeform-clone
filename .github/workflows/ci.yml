@@ -25,7 +25,7 @@ jobs:
           cache-dependency-path: backend/pyproject.toml
       - run: python -m pip install -e '.[dev]'
       - run: alembic upgrade head
-      - run: pytest
+      - run: pytest tests/ rtests/ -v
 
   frontend:
     runs-on: ubuntu-latest

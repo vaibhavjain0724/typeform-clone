@@ -99,6 +99,21 @@
   .content { padding-inline: 20px; }
   .table th,.table td { max-width: 220px; padding: 13px 12px; }
 }
+
+/* Performance overview follows the same restrained analytics hierarchy as Typeform. */
+.performanceHeading { margin: 42px 0 4px; color: var(--ink); font-size: 26px; font-weight: 500; letter-spacing: -.035em; }
+.performanceSubheading { margin: 5px 0 0; color: var(--ink-muted); font-size: 14px; }
+.dropoffPanel { display: grid; min-height: 260px; margin-top: 30px; padding: 38px; grid-template-columns: 1fr minmax(260px,.9fr); gap: 36px; align-items: center; border-radius: 8px; background: color-mix(in srgb,var(--accent) 6%,var(--surface)); }
+.dropoffPanel h2 { margin: 0; color: var(--ink); font-size: 23px; font-weight: 550; letter-spacing: -.025em; }
+.dropoffPanel p { max-width: 380px; color: var(--ink-muted); font-size: 14px; line-height: 1.55; }
+.dropoffCounts { margin-top: 24px; font-weight: 600; }
+.dropoffCounts span { padding-inline: 8px; color: var(--accent-strong); }
+.funnel { display: grid; justify-items: center; gap: 13px; padding: 24px; border-radius: 10px; background: color-mix(in srgb,var(--accent) 22%,var(--surface)); }
+.funnel > span { display: flex; width: min(100%,350px); min-height: 58px; align-items: center; justify-content: space-between; gap: 15px; padding: 0 16px; border-radius: 7px; background: var(--surface); color: var(--ink); box-shadow: 0 5px 14px rgb(30 45 40 / 8%); font-size: 13px; }
+.funnel b { color: var(--ink-muted); font-size: 12px; }
+.funnel > i { width: 1px; height: 20px; background: var(--accent-strong); position: relative; }
+.funnel > i::after { position: absolute; bottom: -1px; left: -4px; width: 7px; height: 7px; border-right: 1px solid var(--accent-strong); border-bottom: 1px solid var(--accent-strong); content: ""; transform: rotate(45deg); }
+@media(max-width:760px) { .performanceHeading { margin-top: 30px; font-size: 23px; } .dropoffPanel { min-height: 0; padding: 20px 15px; grid-template-columns: 1fr; gap: 15px; } .dropoffPanel h2 { font-size: 20px; } .funnel { padding: 15px; } }
 @media(max-width:650px) {
   .header { height: 58px; padding-inline: 13px; gap: 11px; }
   .back,.allForms,.crumb { font-size: 13px; }
@@ -126,3 +141,31 @@
 @media(prefers-reduced-motion:reduce) {
   .table tbody tr { transition: none; }
 }
+
+/* Keep Results in the same top-level form navigation as Content and Share. */
+.header { display: grid; height: 64px; padding: 0 clamp(18px,3vw,46px); grid-template-columns: minmax(190px,1fr) auto minmax(170px,1fr); align-items: center; gap: 18px; }
+.breadcrumbs { display: flex; min-width: 0; align-items: center; gap: 10px; color: var(--ink-muted); font-size: 14px; white-space: nowrap; }
+.breadcrumbs a { color: var(--ink-muted); font-weight: 600; text-decoration: none; }
+.breadcrumbs a:hover { color: var(--accent-strong); }
+.breadcrumbs > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.formNav { display: flex; height: 100%; align-items: center; justify-content: center; gap: 22px; white-space: nowrap; }
+.formNav a { display: inline-flex; height: 100%; align-items: center; border-bottom: 3px solid transparent; color: var(--ink-muted); font-size: 14px; text-decoration: none; }
+.formNav a:hover { color: var(--ink); }
+.formNav a[aria-current="page"] { border-color: var(--ink); color: var(--ink); font-weight: 650; }
+.headerActions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.avatar { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; color: #655743; background: #f5d59c; font-size: 13px; font-weight: 650; }
+.performanceSubheading { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.performanceFilters { display: flex; gap: 10px; margin-top: 22px; }
+.performanceFilters button { min-height: 39px; padding: 0 13px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-muted); background: var(--surface); font-size: 13px; opacity: 1; }
+.performanceFilters button:disabled { cursor: default; }
+.glanceHeading { margin: 50px 0 14px; color: var(--ink); font-size: 20px; font-weight: 500; }
+.performanceHeading + .performanceSubheading { border: 0; }
+.performanceFilters + .glanceHeading { padding-top: 24px; border-top: 1px solid var(--line); }
+.metrics { grid-template-columns: repeat(5,minmax(0,1fr)); margin-top: 0; }
+.dropoffCounts { margin-bottom: 16px; }
+.learnMore { min-height: 37px; padding: 0 14px; border: 1px solid var(--line); border-radius: 5px; color: var(--ink-muted); background: var(--surface); cursor: pointer; font-size: 13px; }
+.learnMore:hover { border-color: var(--accent); color: var(--accent-strong); }
+@media(max-width:900px) { .header { grid-template-columns: minmax(100px,1fr) auto; grid-template-rows: 54px 42px; height: auto; padding-inline: 18px; gap: 0 10px; } .breadcrumbs { grid-row: 1; } .headerActions { grid-column: 2; grid-row: 1; } .formNav { grid-column: 1/-1; grid-row: 2; justify-content: flex-start; gap: 22px; overflow-x: auto; } .formNav a { flex: 0 0 auto; } }
+@media(max-width:760px) { .performanceFilters { margin-top: 18px; } .glanceHeading { margin-top: 34px; } .dropoffPanel { grid-template-columns: 1fr; } }
+@media(max-width:650px) { .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; } }
+@media(max-width:360px) { .metrics { grid-template-columns: 1fr; } }

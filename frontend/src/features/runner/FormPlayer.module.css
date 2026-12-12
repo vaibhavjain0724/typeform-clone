@@ -34,3 +34,12 @@
 .submitError{border-radius:5px}
 @media(min-width:768px){.stage:not(.embedded) .screenFrame{padding-top:4px}}
 @media(prefers-reduced-motion:reduce){.screenFrame{will-change:auto}}
+.playerFooter { position: fixed; z-index: 10; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 12px; color: var(--q-60); font-size: 14px; }
+.playerFooter b { display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border-radius: 5px; color: var(--bg); background: var(--q); font-weight: 600; }
+.playerFooter strong { margin-left: 5px; font-weight: 700; }
+@media(max-width:767px) {
+  .playerFooter { right: 12px; bottom: 12px; font-size: 11px; }
+  .playerFooter b { min-height: 32px; padding-inline: 9px; }
+  .playerFooter>span { display: none; }
+}
+@media(prefers-reduced-motion:reduce){.playerFooter{transition:none}}

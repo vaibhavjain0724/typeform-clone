@@ -60,8 +60,8 @@ export interface PlayerFormDefinition {
 const defaultTheme: PlayerTheme = {
   colors: {
     question: "#3D3D3D",
-    answer: "#287E78",
-    button: "#246F69",
+    answer: "#352C37",
+    button: "#352C37",
     background: "#FFFFFF",
     buttonText: "#FFFFFF",
   },

@@ -2,6 +2,33 @@
 
 A full-stack Typeform-style form builder and one-question-at-a-time respondent experience for the SDE Fullstack assignment.
 
+## Demo and source
+
+- **Live app:** [typeformCLONE](https://typeform-clone-ten-mu.vercel.app/forms)
+- **API health:** [Render API](https://typeform-clone-ydui.onrender.com/health)
+- **API documentation:** [FastAPI docs](https://typeform-clone-ydui.onrender.com/docs)
+- **Repository:** [github.com/vaibhavjain0724/typeform-clone](https://github.com/vaibhavjain0724/typeform-clone)
+
+The following screenshots were captured from the locally seeded application. The included sample forms and responses make the main screens visible without creating test data first.
+
+### Dashboard
+
+![typeformCLONE dashboard](docs/screenshots/dashboard.png)
+
+### Form builder
+
+![Form builder with question list, canvas and settings](docs/screenshots/builder.png)
+
+### Respondent experience
+
+![One-question-at-a-time respondent flow with multiple-choice answers](docs/screenshots/respondent-question.png)
+
+![Conversational form welcome screen](docs/screenshots/respondent.png)
+
+### Results
+
+![Form results with completion metrics, response table and CSV export](docs/screenshots/results.png)
+
 ## Implemented functionality
 
 - Creator dashboard with search, sorting, form creation, rename, duplicate, delete, publish and share actions.
@@ -9,6 +36,9 @@ A full-stack Typeform-style form builder and one-question-at-a-time respondent e
 - Immutable publish snapshots and public no-auth `/f/{slug}` links.
 - Conversational respondent player with welcome/ending screens, 450 ms CSS transitions, keyboard and mobile controls, progress, validation, draft restoration, idempotent submissions and transient retry handling.
 - Results summary, paginated response table and individual response drawer rendered against its immutable submitted version.
+- CSV export for completed and in-progress responses, including safe spreadsheet values and correct quoting for commas, quotes and multiline answers.
+- Partial-response start/progress tracking with starts, completions, drop-offs and completion rate.
+- Dark mode and configurable form themes.
 - Turso-hosted SQLite-compatible schema, migration and seeded forms/responses; a durable outbox worker invalidates Next.js tagged public form data after publish/unpublish.
 
 ## Technology
@@ -16,12 +46,29 @@ A full-stack Typeform-style form builder and one-question-at-a-time respondent e
 - Frontend: Next.js App Router, React, strict TypeScript, CSS Modules/custom properties, TanStack Query, Zustand, dnd-kit and Zod.
 - Backend: Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2 and Alembic.
 - Database: Turso/libSQL using the SQLite-compatible `sqlalchemy-libsql` driver.
+- Optional infrastructure: Redis-compatible cache and rate-limit storage; the app has database and in-memory fallbacks.
 
 ## Architecture and data ownership
 
 HLD/LLD and the database design define system responsibilities and the canonical backend model. `forms.settings` and ordered `questions` remain the persisted form definition. The typed adapter in `frontend/src/lib/form-adapter.ts` maps this into the conversational player's fields, screens and theme. The same adapter powers public forms and builder preview.
 
 The backend uses routers → services → repositories/schemas, with immutable form versions, response/answer rows, counters, and a durable outbox. Creator operations use the seeded default creator for this assignment; public fill requires no login. The schema and relationships are documented in [`Database-Design.md`](architecture/3.0-database-design/Database-Design.md), and the request/response contract is [`API-Design.md`](architecture/5.0-api-design/API-Design.md).
+
+## Project structure
+
+```text
+frontend/src/app/                 Next.js routes
+frontend/src/features/            dashboard, builder, runner and results
+frontend/src/lib/                 API client, types and player adapter
+backend/app/routers/              HTTP endpoints
+backend/app/services/             business workflows and validation
+backend/app/repositories/         database access
+backend/app/models/               SQLAlchemy schema
+backend/migrations/               Alembic migrations
+backend/tests/                    existing backend tests
+backend/rtests/                   supplemental integration tests
+architecture/                     requirements and design documents
+```
 
 ## Local setup
 
@@ -62,7 +109,7 @@ The worker processes publish/unpublish events and calls the Next.js `/api/revali
 
 ## Deployment
 
-The repository includes a Render Blueprint at [`render.yaml`](render.yaml). Connect the GitHub repository to Render and create the service from that Blueprint. It installs the backend package, runs `alembic upgrade head` before starting Uvicorn, listens on Render's `$PORT`, and uses `/ready` as its health check. The API and its outbox task run in the same web service; keep the service at one instance because the current worker does not claim events with a multi-instance lease.
+The live deployment uses [Vercel](https://typeform-clone-ten-mu.vercel.app/forms) for the frontend and [Render](https://typeform-clone-ydui.onrender.com) for the backend. The repository also includes a Render Blueprint at [`render.yaml`](render.yaml) for reproducing the deployment. It installs the backend package, runs `alembic upgrade head` before starting Uvicorn, listens on Render's `$PORT`, and uses `/ready` as its health check. The API and its outbox task run in the same web service; keep the service at one instance because the current worker does not claim events with a multi-instance lease.
 
 Set these values in Render before serving traffic:
 
@@ -124,10 +171,13 @@ Creator endpoints use the seeded creator. The public form fetch and submission e
 | PUT | `/api/forms/{id}/questions/order` | Persist complete question ordering |
 | POST | `/api/forms/{id}/publish`, `/unpublish` | Publish an immutable snapshot or unpublish |
 | GET | `/api/public/forms/{slug}` | Fetch current published snapshot |
+| POST | `/api/public/forms/{slug}/responses/start` | Start an in-progress response |
+| PUT | `/api/public/forms/{slug}/responses/progress` | Save partial answers |
 | POST | `/api/public/forms/{slug}/responses` | Validate and submit a response idempotently |
 | GET | `/api/forms/{id}/responses` | Cursor-page completed responses |
 | GET | `/api/forms/{id}/responses/{response_id}` | Read a response with its source snapshot |
 | GET | `/api/forms/{id}/summary` | Read question counters and averages |
+| GET | `/api/forms/{id}/export.csv` | Download all responses as CSV |
 | GET | `/health`, `/ready` | Liveness and database readiness |
 
 The full API schemas/status codes/error envelope are in [`API-Design.md`](architecture/5.0-api-design/API-Design.md).
@@ -147,11 +197,16 @@ npm run build
 
 # Backend
 cd ../backend
-pytest
+pytest tests/ rtests/ -v
 ```
 
 ## Known scope limits
 
-- Creator authentication is intentionally simplified to one seeded creator as permitted by the assignment.
-- Partial-response tracking, export CSV, branching logic, integrations and collaboration remain outside the core assignment scope.
-- Deployment manifests and CI checks are provided, but the Render/Vercel services and hosted demo still need to be created and verified in their dashboards.
+- Creator authentication is intentionally simplified to one seeded creator as permitted by the assignment; it is not production authentication.
+- Advanced branching, integrations/webhooks, team collaboration, payments and file uploads are placeholders or not implemented.
+- The product is Typeform-inspired; it is not a pixel-perfect copy of Typeform.
+- The deployed URLs are documented above. Verify their availability and current configuration before submitting; deployments and provider settings are managed outside this repository.
+
+## License
+
+This project is provided under the [MIT License](LICENSE). Check that you have permission to license every included asset before publishing the repository.

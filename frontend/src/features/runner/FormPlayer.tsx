@@ -375,5 +375,6 @@ export function FormPlayer({ definition, slug, version = 1, preview = false, emb
     {submissionError && <div className={styles.submitError} role="alert"><span>{submissionError}</span><button onClick={() => commitActive()}>Try again</button></div>}
     {state.status === "question" && <NavArrows previous={() => goTo(state.index - 1)} next={() => goTo(state.index + 1)}
       previousDisabled={state.index === 0} nextDisabled={state.index === fields.length - 1} hidden={!definition.settings.showNavArrows} />}
+    <footer className={styles.playerFooter}>{state.status === "ending" && <span>How you ask is everything</span>}<b>Powered by <strong>typeformCLONE</strong></b></footer>
   </main>;
 }

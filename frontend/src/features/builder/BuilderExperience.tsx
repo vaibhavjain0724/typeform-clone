@@ -33,7 +33,7 @@ async function withSaveRetry<T>(operation: () => Promise<T>): Promise<T> {
   }
 }
 
-export function BuilderExperience({ formId }: { formId: number }) {
+export function BuilderExperience({ formId, initialView = "content" }: { formId: number; initialView?: "content" | "share" }) {
   const queryClient = useQueryClient();
   const query = useForm(formId);
   const form = useBuilderStore((state) => state.form);
@@ -51,6 +51,10 @@ export function BuilderExperience({ formId }: { formId: number }) {
   const [settingsTab, setSettingsTab] = useState<"question" | "design" | "ending">("question");
   const [shareUrl, setShareUrl] = useState("");
   const [publishing, setPublishing] = useState(false);
+  const [builderView, setBuilderView] = useState<"content" | "share">(initialView);
+  const [designOpen, setDesignOpen] = useState(false);
+  const [themeTab, setThemeTab] = useState<"gallery" | "my-themes">("gallery");
+  const [shareMode, setShareMode] = useState<"link" | "email" | "web" | "targeted">("link");
   const previewClose = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -247,7 +251,9 @@ export function BuilderExperience({ formId }: { formId: number }) {
   }
 
   async function copyShareLink() {
-    try { await navigator.clipboard.writeText(shareUrl); setToast({ message: "Link copied", tone: "success" }); }
+    const publicLink = shareUrl || (form?.slug ? `${window.location.origin}/f/${form.slug}` : "");
+    if (!publicLink) { setToast({ message: "Publish this form to create a share link", tone: "info" }); return; }
+    try { await navigator.clipboard.writeText(publicLink); setToast({ message: "Link copied", tone: "success" }); }
     catch { setToast({ message: "Select and copy the link", tone: "info" }); }
   }
 
@@ -261,12 +267,12 @@ export function BuilderExperience({ formId }: { formId: number }) {
       <Link href="/forms" className={styles.backLink} aria-label="Back to forms">‹</Link>
       <input aria-label="Form title" className={styles.formTitle} value={form.title} maxLength={200} disabled={publishing}
         onChange={(event) => { useBuilderStore.getState().updateForm({ title: event.target.value }); saveFormLater(); }} />
-      <span className={`${styles.saveIndicator} ${saveStatus === "error" ? styles.saveError : ""}`} role="status">
+      {builderView === "content" && <span className={`${styles.saveIndicator} ${saveStatus === "error" ? styles.saveError : ""}`} role="status">
         <span /> {saveStatus === "saving" ? "Saving" : saveStatus === "error" ? "Save error" : "Saved"}
-      </span>
+      </span>}
       <div className={styles.headerActions}>
         <ThemeToggle />
-        <Link href={`/forms/${formId}/results`} className={styles.headerLink}>Results</Link>
+        {builderView === "share" ? <button className={styles.headerLink} onClick={() => void copyShareLink()}>Copy link</button> : <>
         {form.status === "published" && <button className={styles.headerLink} onClick={async () => {
           try {
             await formApi.unpublish(formId);
@@ -282,10 +288,23 @@ export function BuilderExperience({ formId }: { formId: number }) {
         <button className={styles.publishButton} onClick={() => void publish()} disabled={publishing || form.questions.length === 0}>
           {publishing ? "Publishing…" : form.status === "published" ? "Update" : "Publish"}
         </button>
+        </>}
       </div>
+      <nav className={styles.builderTabs} aria-label="Form builder sections">
+        <Link href="/forms">Forms</Link><span aria-hidden="true">›</span><span>{form.title || "New form"}</span>
+        <div><button type="button" aria-current={builderView === "content" ? "page" : undefined} onClick={() => setBuilderView("content")}>Content</button><Link href="/integrations">Workflow</Link><Link href="/integrations">Connect</Link><button type="button" aria-current={builderView === "share" ? "page" : undefined} onClick={() => setBuilderView("share")}>Share</button><Link href={`/forms/${formId}/results`}>Results</Link></div>
+      </nav>
     </header>
 
-    <div className={styles.builderGrid} inert={publishing}>
+    {builderView === "content" && <div className={styles.builderToolbar} aria-label="Builder tools">
+      <button type="button" onClick={() => void addQuestion("short_text")}>＋&nbsp; Add content</button>
+      <button type="button" onClick={() => setDesignOpen(true)}>◉&nbsp; Design</button>
+      <button type="button" onClick={() => { setPreviewSize("mobile"); setDialog("preview"); }} aria-label="Preview on mobile">▯</button>
+      <button type="button" onClick={() => setDialog("preview")}>▷&nbsp; Preview</button>
+      <span className={styles.toolbarSpacer} />
+      <span>Saved automatically</span>
+    </div>}
+    {builderView === "content" ? <div className={styles.builderGrid} inert={publishing}>
       <QuestionList questions={form.questions} selectedId={selectedId} onSelect={(id) => useBuilderStore.getState().selectQuestion(id)}
         onReorder={(ids) => void reorderQuestions(ids)} onAdd={(kind) => void addQuestion(kind)} />
       {selectedQuestion ? <QuestionEditor question={selectedQuestion} onPatch={(patch) => patchQuestion(selectedQuestion.id, patch)}
@@ -307,7 +326,27 @@ export function BuilderExperience({ formId }: { formId: number }) {
           <button type="button" onClick={() => void duplicateQuestion(selectedQuestion)}>Duplicate question</button>
         </div>}
       </aside>
-    </div>
+    </div> : <section className={styles.shareWorkspace} aria-label="Share form">
+      <nav className={styles.shareNav} aria-label="Sharing methods">
+        <button className={shareMode === "link" ? styles.shareNavActive : ""} type="button" onClick={() => setShareMode("link")}>↗&nbsp; Share the link</button>
+        <button className={shareMode === "email" ? styles.shareNavActive : ""} type="button" onClick={() => setShareMode("email")}>✉&nbsp; Embed in an email</button>
+        <button className={shareMode === "web" ? styles.shareNavActive : ""} type="button" onClick={() => setShareMode("web")}>▤&nbsp; Embed in a web page</button>
+        <button className={shareMode === "targeted" ? styles.shareNavActive : ""} type="button" onClick={() => setShareMode("targeted")}>♙&nbsp; Get targeted respondents</button>
+      </nav>
+      <div className={styles.shareMain}>
+        {shareMode === "link" ? <>
+          <div className={styles.shareLinkRow}><button type="button" onClick={() => void copyShareLink()} disabled={form.status !== "published" || !form.slug}>↗&nbsp; Copy link</button><input aria-label="Public form link" readOnly value={shareUrl || (form.slug ? `${window.location.origin}/f/${form.slug}` : "Publish your form to create a link")} onFocus={(event) => event.currentTarget.select()} /><button type="button" disabled title="Custom links aren’t available in this version">✎&nbsp; Edit</button><button type="button" aria-label="QR code" onClick={() => setToast({ message: "QR code download is not available in this version", tone: "info" })}>▦</button></div>
+          <div className={styles.sharePreviewStage}><div className={styles.previewSkeletonTop} aria-hidden="true" /><article className={styles.linkPreview}><div className={styles.previewBrand}>▰&nbsp; typeformCLONE</div><div><strong>{form.title || "Untitled form"}</strong><p>{form.questions[0]?.title || "Share this form to collect responses."}</p><small>{form.slug ? `${window.location.host}/f/${form.slug}` : "Publish this form to activate sharing"}</small></div></article><div className={styles.previewSkeletonBottom} aria-hidden="true" /></div>
+          {form.status !== "published" && <p className={styles.shareHint}>Publish this form before sharing its public link.</p>}
+        </> : <div className={styles.sharePlaceholder}><h1>{shareMode === "email" ? "Embed in an email" : shareMode === "web" ? "Embed in a web page" : "Get targeted respondents"}</h1><p>This sharing option isn’t available in this version yet. You can still copy and share your public form link.</p><button type="button" onClick={() => setShareMode("link")}>Back to share link</button></div>}
+        <button className={styles.exploreShare} type="button" onClick={() => setToast({ message: "More sharing options are coming soon", tone: "info" })}>Explore other ways to share</button>
+      </div>
+      <aside className={styles.shareInspector} aria-label="Link preview settings"><h2>Share in:</h2><div className={styles.socialLinks}><button type="button" disabled aria-label="Facebook">f</button><button type="button" disabled aria-label="LinkedIn">in</button><button type="button" disabled aria-label="X">𝕏</button><button type="button" disabled aria-label="Buffer">▱</button><button type="button" disabled aria-label="Linktree">✳</button></div><h2>Link preview</h2><label>Thumbnail<input disabled value="No thumbnail" readOnly /></label><label>Title<input value={form.title} readOnly /></label><label>Description<textarea value={form.questions[0]?.title || "Share this form to collect responses."} readOnly rows={5} /></label><span className={styles.inspectorHint}>Preview content is read-only in this version.</span></aside>
+    </section>}
+
+    {designOpen && <div className={styles.designBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDesignOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape") setDesignOpen(false); }}><section className={styles.designDialog} role="dialog" aria-modal="true" aria-labelledby="design-heading"><header><span aria-hidden="true">⠿</span><h2 id="design-heading">Design</h2><button type="button" aria-label="Close design gallery" onClick={() => setDesignOpen(false)}>×</button></header><nav role="tablist" aria-label="Theme collection"><button type="button" role="tab" aria-selected={themeTab === "my-themes"} onClick={() => setThemeTab("my-themes")}>My themes</button><button type="button" role="tab" aria-selected={themeTab === "gallery"} onClick={() => setThemeTab("gallery")}>Gallery</button></nav>{themeTab === "gallery" ? <div className={styles.themeGrid}>{[
+      { name: "Pearl white", accent: "#392f3b", bg: "#faf9f8", text: "#39323a", font: "system-ui, sans-serif" }, { name: "Classic blue", accent: "#1455b8", bg: "#ffffff", text: "#252b38", font: "system-ui, sans-serif" }, { name: "Inky black", accent: "#29232b", bg: "#29232b", text: "#ffffff", font: "system-ui, sans-serif" }, { name: "Forest green", accent: "#197d76", bg: "#ffffff", text: "#286e68", font: "Georgia, serif" }, { name: "Barceloneta", accent: "#2079a6", bg: "#edf6fb", text: "#294354", font: "system-ui, sans-serif" }, { name: "Eixample", accent: "#d89931", bg: "#fff6df", text: "#463b2b", font: "Georgia, serif" }, { name: "Montjuic", accent: "#65459a", bg: "#f3effb", text: "#3b3450", font: "system-ui, sans-serif" }, { name: "Paper invite", accent: "#39313b", bg: "#f5f1ec", text: "#39313b", font: "Georgia, serif" }, { name: "Art splash", accent: "#dc795d", bg: "#fce9e1", text: "#4b3832", font: "system-ui, sans-serif" }, { name: "Staged", accent: "#47404e", bg: "#f3f0f5", text: "#39323f", font: "system-ui, sans-serif" }, { name: "Filo fax", accent: "#286ca3", bg: "#eef5fa", text: "#293b4b", font: "ui-monospace, monospace" }, { name: "Orbital", accent: "#9477c4", bg: "#282332", text: "#ffffff", font: "system-ui, sans-serif" }, { name: "Taxi", accent: "#d0a81b", bg: "#fffcf0", text: "#39351f", font: "system-ui, sans-serif" }, { name: "Techie", accent: "#147684", bg: "#eaf7f8", text: "#263c40", font: "ui-monospace, monospace" }, { name: "Spaceboy", accent: "#5a4aad", bg: "#f2efff", text: "#332c56", font: "system-ui, sans-serif" }, { name: "Plain raspberry", accent: "#a73a64", bg: "#fff0f5", text: "#492d3a", font: "Georgia, serif" }, { name: "Warm paper", accent: "#ce8d37", bg: "#f5eddb", text: "#44382d", font: "Georgia, serif" }, { name: "Soft coral", accent: "#ef8e79", bg: "#fff4ef", text: "#453630", font: "system-ui, sans-serif" },
+    ].map((theme) => <button className={styles.themeCard} key={theme.name} type="button" onClick={() => { const current = form.settings.theme && typeof form.settings.theme === "object" ? form.settings.theme as Record<string, unknown> : {}; const colors = current.colors && typeof current.colors === "object" ? current.colors as Record<string, unknown> : {}; const mode = theme.name === "Inky black" || theme.name === "Orbital" ? "dark" : "light"; useBuilderStore.getState().updateForm({ settings: { ...form.settings, theme: { ...current, mode, font: theme.font, accent: theme.accent, colors: { ...colors, question: theme.text, answer: theme.accent, button: theme.accent, background: theme.bg, buttonText: "#ffffff" } } } }); saveFormLater(); setToast({ message: `${theme.name} theme applied`, tone: "success" }); }}><span className={`${styles.themeSwatch} ${theme.name === "Inky black" ? styles.darkSwatch : ""}`} style={{ background: theme.bg, color: theme.text }}><span>Question<br /><i style={{ color: theme.accent }}>Answer</i></span><b style={{ background: theme.accent }} /></span><strong>{theme.name}</strong></button>)}</div> : <div className={styles.myThemes}><p>Your saved themes will appear here.</p><button type="button" onClick={() => { setDesignOpen(false); setSettingsTab("design"); }}>Edit current theme</button></div>}</section></div>}
 
     {dialog === "preview" && playerDefinition && <div className={styles.previewBackdrop} role="dialog" aria-modal="true" aria-label="Form preview" onKeyDown={(event) => {
       if (event.key === "Escape") { event.preventDefault(); setDialog(null); }

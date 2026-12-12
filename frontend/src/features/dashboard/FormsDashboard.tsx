@@ -23,13 +23,15 @@ export function FormsDashboard() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<"updated" | "created" | "responses">("updated");
+  const [sort, setSort] = useState<"updated" | "created" | "responses">("created");
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [actionMenuId, setActionMenuId] = useState<number | null>(null);
   const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
   const params = useMemo(() => ({ q: search || undefined, sort }), [search, sort]);
   const formsQuery = useForms(params);
   const create = useCreateForm();
   const forms = formsQuery.data?.items ?? [];
+  const totalResponses = forms.reduce((count, item) => count + item.response_count, 0);
 
   async function runAction(action: () => Promise<unknown>, success: string) {
     try {
@@ -88,34 +90,38 @@ export function FormsDashboard() {
   return (
     <main className={styles.shell}>
       <header className={styles.topbar}>
-        <Link href="/forms" className={styles.brand}>typeformCLONE</Link>
-        <span className={styles.workspaceName}>My workspace</span>
+        <Link href="/forms" className={styles.brand}><span aria-hidden="true" className={styles.brandMark}>▮</span><span>typeformCLONE</span></Link>
+        <span className={styles.workspaceName}>mr.vjain2005&nbsp;⌄</span>
+        <nav className={styles.productNav} aria-label="Workspace sections">
+          <Link href="/forms" aria-current="page">▤&nbsp; Forms</Link><Link href="/team">♧&nbsp; Contacts</Link>
+          <Link href="/integrations">♧&nbsp; Automations</Link><Link href="/forms">⌁&nbsp; Insights</Link>
+          <Link href="/team">▧&nbsp; Pages</Link><Link href="/integrations">⌕&nbsp; Research Flow</Link>
+        </nav>
+        <div className={styles.topbarActions}><Link href="/integrations">⊞&nbsp; Integrations</Link><Link href="/team">♙&nbsp; Brand kit</Link><button type="button" className={styles.plansButton}>View plans</button></div>
         <ThemeToggle />
         <div className={styles.avatar} aria-label="Default creator">V</div>
       </header>
       <div className={styles.workspaceLayout}>
         <aside className={styles.sidebar} aria-label="Workspace navigation">
-          <p className={styles.sidebarLabel}>Workspace</p>
+          <button className={styles.sidebarCreate} onClick={createForm} disabled={create.isPending}>＋&nbsp; Create form</button>
+          <label className={styles.searchBox}><span aria-hidden="true">⌕</span><span className={styles.visuallyHidden}>Search forms</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" /></label>
+          <div className={styles.workspaceSideHeading}><span>▱&nbsp; Workspaces</span><button type="button" aria-label="Add workspace">＋</button></div>
+          <p className={styles.sidebarLabel}>Private <span aria-hidden="true">⌃</span></p>
           <nav className={styles.workspaceNav} aria-label="Workspace features">
-            <Link href="/forms" aria-current="page"><span aria-hidden="true">▤</span> Forms</Link>
-            <Link href="/integrations"><span aria-hidden="true">⌁</span> Integrations</Link>
-            <Link href="/team"><span aria-hidden="true">♧</span> Team</Link>
-            <Link href="/payments"><span aria-hidden="true">◉</span> Payments</Link>
+            <Link href="/forms" aria-current="page"><span aria-hidden="true">▱</span> My workspace <small>{forms.length}</small></Link>
           </nav>
-          <div className={styles.sidebarNote}><span aria-hidden="true">✳</span><p>Good questions make better conversations.</p></div>
+          <div className={styles.sidebarQuota}><span>Responses collected</span><i><b style={{ width: `${Math.min(100, totalResponses * 10)}%` }} /></i><strong>{totalResponses} <small>total</small></strong><button type="button" onClick={() => setToast({ message: "Plan upgrades are not available in this clone", tone: "info" })}>Increase response limit</button></div>
         </aside>
       <div className={styles.content}>
         <div className={styles.headingRow}>
           <div>
-            <p className={styles.eyebrow}>Workspace</p>
-            <h1>Your forms</h1>
-            <p className={styles.subtitle}>Create, share and learn from every response.</p>
+            <h1>My workspace <button type="button" aria-label="Workspace options">···</button></h1>
+            <p className={styles.subtitle}>♙&nbsp; Invite</p>
           </div>
-          <button className={styles.primaryButton} onClick={createForm} disabled={create.isPending}>
-            <span aria-hidden="true">＋</span> {create.isPending ? "Creating…" : "Create a form"}
-          </button>
+          <div className={styles.workspaceControls}><button className={styles.mobileCreate} onClick={createForm} disabled={create.isPending}>＋ Create form</button><label>▦&nbsp; <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="created">Date created</option><option value="updated">Date updated</option><option value="responses">Responses</option></select></label><button type="button" aria-pressed="true">☰&nbsp; List</button><button type="button" aria-label="Grid view">▦&nbsp; Grid</button></div>
         </div>
 
+        <section className={styles.formColumns} aria-hidden="true"><span></span><span>Contacts</span><span>Responses</span><span>Completed</span><span>Updated</span><span>Integrations</span><span></span></section>
         <section className={styles.toolbar} aria-label="Search and sort forms">
           <label className={styles.searchBox}>
             <span aria-hidden="true">⌕</span>
@@ -148,30 +154,34 @@ export function FormsDashboard() {
             {!search && <button className={styles.primaryButton} onClick={createForm}>Create your first form</button>}
           </section>
         ) : (
-          <section className={styles.formGrid} aria-label="Your forms">
+          <section className={styles.formGrid} aria-label="Your forms" onClick={() => setActionMenuId(null)}>
             {forms.map((form) => (
-              <article className={styles.formCard} key={form.id}>
+              <article className={`${styles.formCard} ${actionMenuId === form.id ? styles.menuOpen : ""}`} key={form.id}>
+                <span className={styles.formTile} aria-hidden="true">▰</span>
                 <div className={styles.cardHeader}>
-                  <span className={`${styles.status} ${form.status === "published" ? styles.published : ""}`}>
-                    <span className={styles.statusDot} /> {form.status}
-                  </span>
-                  <button className={styles.moreButton} aria-label={`Actions for ${form.title}`} onClick={() => setDialog({ kind: "rename", form, value: form.title })}>•••</button>
+                  <button className={styles.moreButton} aria-label={`Actions for ${form.title}`} aria-haspopup="menu" aria-expanded={actionMenuId === form.id} onClick={(event) => { event.stopPropagation(); setActionMenuId((id) => id === form.id ? null : form.id); }}>•••</button>
                 </div>
-                <Link className={styles.formTitle} href={`/forms/${form.id}/edit`}>{form.title}</Link>
+                <div className={styles.formTitleCell}><Link className={styles.formTitle} href={`/forms/${form.id}/edit`}>{form.title}</Link><span className={`${styles.status} ${form.status === "published" ? styles.published : ""}`}><span className={styles.statusDot} />{form.status}</span></div>
+                <span className={styles.contactState}>—</span>
+                <span className={styles.rowStat}>{form.response_count || "—"}</span>
+                <span className={styles.rowStat}>—</span>
+                <span className={styles.rowDate}>{readableDate(form.updated_at)}</span>
+                <span className={styles.integrationIcon} aria-hidden="true">⊞</span>
                 <div className={styles.cardMeta}>
                   <span>{form.response_count} {form.response_count === 1 ? "response" : "responses"}</span>
                   <span>Updated {readableDate(form.updated_at)}</span>
                 </div>
-                <div className={styles.cardActions}>
-                  <Link href={`/forms/${form.id}/edit`} className={styles.openButton}>Edit form <span aria-hidden="true">↗</span></Link>
-                  <button className={styles.iconButton} onClick={() => void togglePublish(form)} aria-label={form.status === "published" ? "Unpublish form" : "Publish form"}>
+                {actionMenuId === form.id && <div className={styles.cardActions} role="menu" aria-label={`${form.title} actions`} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === "Escape") setActionMenuId(null); }}>
+                  <Link role="menuitem" href={`/forms/${form.id}/edit`} className={styles.openButton} onClick={() => setActionMenuId(null)}>Edit form <span aria-hidden="true">↗</span></Link>
+                  <button role="menuitem" className={styles.iconButton} onClick={() => { setDialog({ kind: "rename", form, value: form.title }); setActionMenuId(null); }}>Rename</button>
+                  <button role="menuitem" className={styles.iconButton} onClick={() => { void togglePublish(form); setActionMenuId(null); }} aria-label={form.status === "published" ? "Unpublish form" : "Publish form"}>
                     {form.status === "published" ? "Unpublish" : "Publish"}
                   </button>
-                  <button className={styles.iconButton} onClick={() => void runAction(() => formApi.duplicate(form.id), "Form duplicated")} aria-label="Duplicate form">Duplicate</button>
-                  <Link href={`/forms/${form.id}/results`} className={styles.iconButton}>Results</Link>
-                  {form.status === "published" && form.slug && <button className={styles.iconButton} onClick={() => setDialog({ kind: "share", form, value: `${window.location.origin}/f/${form.slug}` })}>Share</button>}
-                  <button className={styles.deleteButton} onClick={() => setDialog({ kind: "delete", form })} aria-label="Delete form">Delete</button>
-                </div>
+                  <button role="menuitem" className={styles.iconButton} onClick={() => { void runAction(() => formApi.duplicate(form.id), "Form duplicated"); setActionMenuId(null); }} aria-label="Duplicate form">Duplicate</button>
+                  <Link role="menuitem" href={`/forms/${form.id}/results`} className={styles.iconButton} onClick={() => setActionMenuId(null)}>Results</Link>
+                  {form.status === "published" && form.slug && <button role="menuitem" className={styles.iconButton} onClick={() => { setDialog({ kind: "share", form, value: `${window.location.origin}/f/${form.slug}` }); setActionMenuId(null); }}>Share</button>}
+                  <button role="menuitem" className={styles.deleteButton} onClick={() => { setDialog({ kind: "delete", form }); setActionMenuId(null); }} aria-label="Delete form">Delete</button>
+                </div>}
               </article>
             ))}
           </section>

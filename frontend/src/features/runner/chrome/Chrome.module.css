@@ -25,3 +25,6 @@
 .navArrows button{width:38px;height:38px;border-radius:50%!important;color:var(--btn-text);background:var(--btn);box-shadow:0 3px 10px rgb(0 0 0 / 12%)}
 .navArrows button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
 @media(max-width:767px){.confirmRow{margin-top:28px}.navArrows{right:15px;bottom:15px}.navArrows button{width:34px;height:34px}}
+.navArrows { right: 250px; bottom: 24px; }
+@media(max-width:1024px) { .navArrows { right: auto; left: 24px; bottom: 24px; } }
+@media(max-width:767px) { .navArrows { right: auto; left: 15px; bottom: 15px; } }

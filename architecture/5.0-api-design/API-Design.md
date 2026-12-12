@@ -258,9 +258,9 @@ Undeclared HTTP methods receive FastAPI's 405 response. Unknown routes receive F
 
 The Phase 1 endpoint list, body schemas, response models, and status codes were checked against the backend routers, schemas, services, and integration tests. Phase 2 endpoints are listed in section 6 and were checked against the publishing/public routers, response schemas, services, and tests.
 
-- The API includes the Phase 2 publishing, public respondent and results routes. CSV export is not currently implemented.
+- The API includes publishing, public respondent, partial-response, results, and CSV export routes; section 6 documents their implemented contracts.
 - Pagination cursor is an offset encoding, not keyset pagination. The LLD names cursor pagination but does not define its encoding; the current contract documents the actual implementation.
-- Timestamp strings currently use mixed formats: SQLite-generated `created_at`/`published_at` values are `YYYY-MM-DD HH:MM:SS`, while application-updated `updated_at` values are UTC ISO strings ending in `Z`. Clients should treat them as strings until timestamp normalization is specified.
+- Response `started_at` and `completed_at` values are ISO 8601 UTC strings ending in `Z`. The timestamp migration normalizes historical response rows, and API/CSV serialization normalizes older values as a fallback. Other database timestamps such as SQLite-defaulted `created_at` and `published_at` may still use `YYYY-MM-DD HH:MM:SS`; application-updated timestamps such as `updated_at` use UTC ISO strings ending in `Z`.
 - The simplified creator identity is implicit and does not establish production authentication.
 - Phase 1 request/response details were inferred from the implemented route descriptions and backend fields, then verified against actual backend behavior. Phase 2 schemas were checked directly against implementation.
 
