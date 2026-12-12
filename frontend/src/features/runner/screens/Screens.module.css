@@ -1,0 +1,33 @@
+.screen { position: absolute; inset: 0; display: flex; align-items: center; overflow-y: auto; padding: 24px; }
+.column { width: 100%; max-width: 720px; margin-inline: auto; padding: 0 24px; text-align: var(--fields-align, left); }
+.column h1 { margin: 0 0 8px; color: var(--q); font-size: var(--question-size, 24px); font-weight: 400; line-height: 1.3; overflow-wrap: anywhere; }
+.titleLine { display: flex; align-items: flex-start; gap: 12px; }
+.titleLine h1 { flex: 1; }
+.index { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; color: var(--a); font-size: calc(var(--question-size, 24px) - 4px); font-weight: 700; line-height: 1.3; }
+.index span { font-size: .8em; }
+.required { color: var(--a); }
+.description { margin: 0 0 24px; color: var(--q-60); font-size: var(--description-size, 16px); line-height: 1.5; }
+.control { width: 100%; text-align: var(--fields-align,left); }
+.control input,.control textarea { --input-size: var(--answer-size, 30px); }
+.error { display: flex; gap: 7px; margin: 12px 0 0; color: var(--error); font-size: 14px; animation: show-error 150ms ease-out; }
+.ending .column { text-align: var(--screens-align, center); }
+.welcome .column { text-align: var(--screens-align, center); }
+.welcome h1 { font-size: var(--screen-title-size, 28px); }
+.ending h1 { font-size: var(--screen-title-size, 28px); }
+@keyframes show-error { from { opacity: 0; } to { opacity: 1; } }
+.invalidControl { animation: shake 300ms ease-in-out 1; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%,75%{transform:translateX(-6px)} 50%{transform:translateX(6px)} }
+@media(prefers-reduced-motion:reduce){.invalidControl{animation:none}}
+@media (min-width: 1024px) { .titleLine { margin-left: -56px; } .index { width: 44px; justify-content: flex-end; } }
+@media (max-width: 767px) {
+  .screen { padding: 20px; }
+  .column { padding: 0; }
+  .titleLine { gap: 8px; }
+  .titleLine h1 { font-size: var(--question-mobile-size, 20px); }
+  .index { font-size: var(--question-mobile-size, 20px); }
+  .description { font-size: var(--description-mobile-size, 15px); }
+  .control input,.control textarea { --input-size: var(--answer-mobile-size, 24px); }
+  .control .choice { font-size: var(--choice-mobile-size, 18px); }
+  .ending h1,.welcome h1 { font-size: var(--screen-title-mobile-size, 22px); }
+}
+@media (max-width: 390px) { .screen { padding-inline: 20px; } }

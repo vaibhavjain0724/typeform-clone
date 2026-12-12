@@ -1,0 +1,16 @@
+.progressTrack { position: fixed; z-index: 10; inset: 0 0 auto; height: 4px; background: var(--a-20); transition: opacity 150ms ease; }
+.progressTrack[data-hidden="true"] { opacity: 0; }
+.progressFill { height: 100%; background: var(--btn); transition: width 400ms var(--ease); }
+.confirmRow { display: flex; align-items: center; justify-content: var(--fields-justify,flex-start); gap: 12px; margin-top: 32px; }
+.okButton { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border: var(--button-border,0); border-radius: var(--radius); color: var(--button-text,var(--btn-text)); background: var(--button-fill,var(--btn)); cursor: pointer; font-size: 20px; font-weight: 700; }
+.okButton:hover { filter: brightness(1.08); }
+.okButton:active { transform: scale(.98); }
+.okButton span { font-size: 14px; }
+.keyHint { color: var(--q-60); font-size: 14px; }
+.navArrows { position: fixed; z-index: 10; right: 24px; bottom: 24px; display: flex; gap: 1px; }
+.navArrows button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; color: var(--btn-text); background: var(--btn); cursor: pointer; font-size: 20px; line-height: 1; }
+.navArrows button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.navArrows button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.navArrows button:disabled { opacity: .4; cursor: default; }
+.navArrows[data-visually-hidden="true"] { width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+@media (hover: none) { .keyHint { display: none; } }

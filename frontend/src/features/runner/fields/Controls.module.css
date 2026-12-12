@@ -1,0 +1,37 @@
+.textControl { width: 100%; }
+.textControl input,.textControl textarea,.dropdown > input { display: block; width: 100%; padding: 4px 0 8px; border: 0; border-bottom: 1px solid var(--a-30); border-radius: 0; outline: 0; color: var(--a); background: transparent; font-size: var(--input-size, 30px); }
+.textControl input::placeholder,.textControl textarea::placeholder,.dropdown > input::placeholder { color: var(--a-60); opacity: .75; }
+.textControl input:focus,.textControl textarea:focus,.dropdown > input:focus { border-bottom-color: var(--a); box-shadow: 0 1px 0 var(--a); }
+.textControl input[aria-invalid="true"],.textControl textarea[aria-invalid="true"] { border-bottom-color: var(--error); }
+.textControl textarea { min-height: 48px; max-height: 40vh; resize: none; overflow-y: auto; }
+.longHint { margin: 8px 0 0; color: var(--q-60); font-size: 14px; }
+.choiceGroup { width: 100%; }
+.choiceHint { margin: 0 0 12px; color: var(--q-60); font-size: 14px; }
+.choiceList { display: grid; justify-items: var(--choice-justify,start); gap: 8px; }
+.choice { display: flex; align-items: center; gap: 12px; width: min(100%, 460px); min-height: 48px; padding: 6px 12px; border: 1px solid var(--a-60); border-radius: var(--radius); color: var(--a); background: var(--a-08); cursor: pointer; text-align: left; font-size: var(--choice-size, 20px); transition: background 120ms var(--ease), border-color 120ms var(--ease), transform 100ms ease; }
+.choice:hover { background: var(--a-20); }
+.choice:active { transform: scale(1.01); }
+.choice.selected { border: 2px solid var(--a); padding: 5px 11px; background: var(--a-20); }
+.badge { display: grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; border: 1px solid var(--a-60); border-radius: calc(var(--radius) / 2 + 1px); font-size: 12px; font-weight: 700; }
+.selected .badge { border-color: var(--a); color: var(--bg); background: var(--a); }
+.yesNo { display: flex; justify-content: var(--fields-justify,flex-start); flex-wrap: wrap; gap: 12px; }
+.otherToggle { display: flex; align-items: center; gap: 12px; min-height: 32px; border: 0; padding: 0; color: inherit; background: transparent; cursor: pointer; text-align: left; }
+.choice input { min-width: 0; flex: 1; border: 0; border-bottom: 1px solid var(--a-60); outline: 0; color: var(--a); background: transparent; font-size: inherit; }
+.error { display: flex; align-items: center; gap: 7px; margin: 12px 0 0; color: var(--error); font-size: 14px; animation: fade-in 150ms ease-out; }
+.ratingWrap { width: 100%; }
+.rating { display: flex; justify-content: var(--fields-justify,flex-start); flex-wrap: wrap; gap: 8px; }
+.ratingButton { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--a-60); border-radius: var(--radius); color: var(--a); background: var(--a-08); cursor: pointer; font-size: 18px; transition: background 120ms var(--ease), border-color 120ms var(--ease), transform 100ms ease; }
+.ratingButton:hover { background: var(--a-20); }
+.ratingButton:active { transform: scale(1.02); }
+.ratingSelected { border: 2px solid var(--a); background: var(--a-20); }
+.ratingLabels { display: flex; justify-content: space-between; width: min(100%, 552px); margin-top: 8px; color: var(--q-60); font-size: 14px; }
+.dropdown { position: relative; width: 100%; }
+.dropdownList { position: absolute; z-index: 5; top: calc(100% + 8px); left: 0; width: 100%; max-height: 240px; margin: 0; padding: 6px; overflow-y: auto; list-style: none; border: 1px solid var(--a-60); border-radius: var(--radius); background: var(--bg); box-shadow: 0 10px 30px rgb(0 0 0 / 10%); }
+.dropdownList button { width: 100%; padding: 10px 12px; border: 0; border-radius: var(--radius); color: var(--a); background: transparent; cursor: pointer; text-align: left; }
+.dropdownList button:hover,.dropdownList button[aria-selected="true"] { background: var(--a-20); }
+.noOptions { padding: 10px 12px; color: var(--q-60); font-size: 14px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (hover: none) { .ratingButton { width: 40px; height: 40px; } }
+@media (max-width: 767px) { .choice { width: 100%; } .rating { gap: 8px; } .ratingLabels { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .choice,.ratingButton { transition: none; } .error { animation-duration: 1ms; } }

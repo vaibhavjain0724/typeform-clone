@@ -1,8 +1,8 @@
 # Typeform Clone: API Design
 
-Version 1.0 · Phase 1 contract · Derived from the implemented FastAPI routes and Pydantic schemas.
+Version 2.0 · Derived from the implemented FastAPI routes, Pydantic schemas, and integration tests.
 
-This document records the current Phase 1 API. It is intentionally limited to form/question CRUD and system health. Publishing, public respondent, response-results, summary, and export APIs are not implemented in Phase 1.
+This document records the implemented form/question CRUD, immutable publishing, public respondent, response-results, summary, and system health APIs. CSV export and analytics beyond the documented summaries are not implemented.
 
 ## 1. Conventions
 
@@ -29,7 +29,7 @@ This document records the current Phase 1 API. It is intentionally limited to fo
 }
 ```
 
-`status` is `draft` or `published`. In Phase 1, newly created and duplicated forms are drafts. `slug` is null until publishing is implemented.
+`status` is `draft` or `published`. Newly created and duplicated forms are drafts. `slug` is null until first publishing.
 
 ### Question
 
@@ -254,12 +254,99 @@ All handled errors use this shape:
 
 Undeclared HTTP methods receive FastAPI's 405 response. Unknown routes receive FastAPI's standard 404 response. The 256 KiB middleware limit checks `Content-Length`; it does not currently enforce the limit for chunked requests without that header.
 
-## 5. Verification notes and known contract limits
+## 5. Implementation notes and known contract limits
 
-The endpoint list, body schemas, response models, and status codes above were checked against `backend/app/routers/forms.py`, `backend/app/routers/system.py`, `backend/app/schemas/forms.py`, `backend/app/services/forms.py`, `backend/app/services/questions.py`, and `backend/app/main.py`.
+The Phase 1 endpoint list, body schemas, response models, and status codes were checked against the backend routers, schemas, services, and integration tests. Phase 2 endpoints are listed in section 6 and were checked against the publishing/public routers, response schemas, services, and tests.
 
-- This is the API implemented in Phase 1, not the full product API summarized in the LLD. Publishing/unpublishing, public form fetch/submission, response listing, single response, summary, deletion/export and metrics are still future work.
+- The API includes the Phase 2 publishing, public respondent and results routes. CSV export is not currently implemented.
 - Pagination cursor is an offset encoding, not keyset pagination. The LLD names cursor pagination but does not define its encoding; the current contract documents the actual implementation.
 - Timestamp strings currently use mixed formats: SQLite-generated `created_at`/`published_at` values are `YYYY-MM-DD HH:MM:SS`, while application-updated `updated_at` values are UTC ISO strings ending in `Z`. Clients should treat them as strings until timestamp normalization is specified.
 - The simplified creator identity is implicit and does not establish production authentication.
-- Full request/response schemas were absent from the original documentation; this contract records the Phase 1 shapes inferred from the LLD route list and database model, with approval to do so.
+- Phase 1 request/response details were inferred from the implemented route descriptions and backend fields, then verified against actual backend behavior. Phase 2 schemas were checked directly against implementation.
+
+## 6. Phase 2 contracts: publishing, public responses, and results
+
+These routes extend the Phase 1 contract above. They use the same default creator scope, JSON encoding, request ID header, and error envelope. The published version snapshot is immutable: each successful publish creates the next version number. Public reads and submissions refer to a specific published snapshot version.
+
+### Publish a form
+
+`POST /api/forms/{form_id}/publish`
+
+No request body.
+
+- `200`: `{"form_id":12,"status":"published","slug":"opaque-token","public_url":"http://localhost:3000/f/opaque-token","version":1}`. The `slug` is created on first publish and retained on later publishes. Each publish creates a new immutable version snapshot. Empty forms return `422` with code `empty_form`.
+- Missing/unowned form: `404`.
+
+### Unpublish a form
+
+`POST /api/forms/{form_id}/unpublish`
+
+No request body.
+
+- `204`: empty body. The slug and historical snapshots remain stored. Public reads and submissions are no longer accepted while status is draft.
+- Missing/unowned form: `404`; already-unpublished form: `409` with code `conflict`.
+
+### Read a published form
+
+`GET /api/public/forms/{slug}`
+
+No request body or authentication required.
+
+- `200`: `{"version":1,"snapshot":{"form_id":12,"version":1,"title":"Customer survey","settings":{},"questions":[{"id":31,"type":"short_text","title":"Your name?","description":null,"required":true,"config":{}}]}}`.
+- `404`: unpublished, unknown slug, or missing version; code `form_unavailable`.
+
+Question snapshots contain `id`, `type`, `title`, `description`, `required`, and `config`. They intentionally omit mutable question position and `form_id`; list ordering is the question order captured at publish time. `settings` and `config` use the backend canonical shapes defined earlier.
+
+### Submit a response
+
+`POST /api/public/forms/{slug}/responses`
+
+Request:
+
+```json
+{"idempotency_key":"client-generated-unique-key","version":1,"answers":{"31":"Ada"},"website":""}
+```
+
+`idempotency_key` is required and 8–200 characters. `version` is a positive integer and must exist for the form. `answers` maps question ID strings from that snapshot to answers. `website` is an optional honeypot; when non-empty the request is accepted without storing a response.
+
+- `201`: `{"response_id":101,"completed_at":"2026-12-12T10:20:00Z"}`. Repeating a completed submission with the same key for the same form returns the same response ID and timestamp.
+- `202`: `{"accepted":true}` for a non-empty honeypot; no response is stored.
+- `404`: unavailable form or unavailable version (`form_unavailable`).
+- `409`: key belongs to another form (`conflict`).
+- `422`: invalid body, unknown question (`unknown_question`), or answer validation failure (`validation_failed`). For answer validation failures, `error.fields` maps question ID strings to error messages.
+
+The server validates required answers, text lengths, email syntax, numeric finite/range constraints, boolean yes/no, rating scale, and choice IDs / allowed other text. It stores a completed response, answers, counter increments, and a `response.submitted` outbox event transactionally.
+
+### List responses
+
+`GET /api/forms/{form_id}/responses?cursor={cursor}&limit=25`
+
+`cursor` is optional and opaque URL-safe Base64 encoding of a numeric offset; `limit` defaults to 25 and must be 1–100.
+
+- `200`: `{"items":[{"id":101,"completed_at":"2026-12-12T10:20:00Z","answers":{"31":"Ada"}}],"next_cursor":"MjU"}`. `next_cursor` is null on the last page. Only completed responses are listed, newest first. `answers` maps question ID strings to JSON values.
+- `404`: missing/unowned form. Invalid cursor/limit: `422`.
+
+### Read one response
+
+`GET /api/forms/{form_id}/responses/{response_id}`
+
+- `200`: `{"id":101,"version":1,"completed_at":"2026-12-12T10:20:00Z","snapshot":{"form_id":12,"version":1,"title":"Customer survey","settings":{},"questions":[]},"answers":{"31":"Ada"}}`. The snapshot is the immutable version used when the respondent submitted, so historical answers retain their original question text/order/configuration.
+- `404`: missing/unowned form or response.
+
+### Read response summary
+
+`GET /api/forms/{form_id}/summary`
+
+- `200`: `{"form_id":12,"response_count":1,"questions":[{"question_id":31,"type":"multiple_choice","title":"Choose one","answered":1,"buckets":[{"key":"c_abc","label":"Option 1","count":1,"pct":100.0}],"average":null,"recent":[]}]}`.
+- Choice, dropdown, yes/no, and rating questions return `buckets`. Rating returns an average. Numeric questions return their mean in `average`. Short text, long text, and email return up to 10 recent values in `recent`. Other question types use an empty buckets/recent list and null average. Percentage is relative to the number of answered responses for that question and is zero when none answered.
+- `404`: missing/unowned form.
+
+## 7. Error format and status codes
+
+All handled application and validation errors use:
+
+```json
+{"error":{"code":"validation_failed","message":"Some answers are invalid","request_id":"req_abc","fields":{"31":"This field is required"}}}
+```
+
+`fields` is omitted when there are no field-level details. Request validation failures use HTTP `422`; resource-not-found failures use `404`; conflicts use `409`; unexpected errors use `500` with code `internal_error`. `request_id` is echoed in the `X-Request-ID` response header. Handled request body validation is normalized to this envelope. Unknown routes and unsupported HTTP methods use FastAPI standard error responses.

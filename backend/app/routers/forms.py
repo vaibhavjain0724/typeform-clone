@@ -4,8 +4,11 @@ from sqlalchemy.orm import Session
 from app.core.db import get_session
 from app.core.deps import get_current_creator
 from app.schemas.forms import FormCreate, FormDetail, FormSummary, FormUpdate, Page, QuestionCreate, QuestionOrder, QuestionRead, QuestionUpdate
+from app.schemas.responses import FormSummaryResult, PublishResult, ResponseDetail, ResponsePage
 from app.services.forms import FormService
 from app.services.questions import QuestionService
+from app.services.public import ResponseService, StatsService
+from app.services.publishing import PublishingService
 
 router = APIRouter(prefix="/api/forms", tags=["forms"])
 
@@ -80,4 +83,32 @@ def duplicate_question(form_id: int, question_id: int, creator_id: int = Depends
 def reorder_questions(form_id: int, body: QuestionOrder, creator_id: int = Depends(get_current_creator),
                       session: Session = Depends(get_session)):
     return QuestionService(session).reorder(form_id, creator_id, body)
+
+
+@router.post("/{form_id}/publish", response_model=PublishResult)
+def publish_form(form_id: int, creator_id: int = Depends(get_current_creator), session: Session = Depends(get_session)):
+    return PublishingService(session).publish(form_id, creator_id)
+
+
+@router.post("/{form_id}/unpublish", status_code=status.HTTP_204_NO_CONTENT)
+def unpublish_form(form_id: int, creator_id: int = Depends(get_current_creator), session: Session = Depends(get_session)):
+    PublishingService(session).unpublish(form_id, creator_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{form_id}/responses", response_model=ResponsePage)
+def list_responses(form_id: int, cursor: str | None = None, limit: int = Query(default=25, ge=1, le=100),
+                   creator_id: int = Depends(get_current_creator), session: Session = Depends(get_session)):
+    return ResponseService(session).list(form_id, creator_id, cursor, limit)
+
+
+@router.get("/{form_id}/responses/{response_id}", response_model=ResponseDetail)
+def get_response(form_id: int, response_id: int, creator_id: int = Depends(get_current_creator),
+                 session: Session = Depends(get_session)):
+    return ResponseService(session).get(form_id, response_id, creator_id)
+
+
+@router.get("/{form_id}/summary", response_model=FormSummaryResult)
+def get_summary(form_id: int, creator_id: int = Depends(get_current_creator), session: Session = Depends(get_session)):
+    return StatsService(session).summary(form_id, creator_id)
 

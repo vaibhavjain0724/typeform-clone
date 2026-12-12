@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import get_settings
 from app.core.errors import AppError, error_body
-from app.routers import forms, system
+from app.routers import forms, public, system
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger("typeform_clone")
@@ -57,5 +57,6 @@ async def handle_database_error(request: Request, _exc: SQLAlchemyError):
 
 
 app.include_router(forms.router)
+app.include_router(public.router)
 app.include_router(system.router)
 

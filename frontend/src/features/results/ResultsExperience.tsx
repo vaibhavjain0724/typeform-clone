@@ -1,0 +1,75 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { formApi, formKeys, useForm } from "@/lib/api/forms";
+import type { ResponseDetail } from "@/lib/api/types";
+import styles from "./ResultsExperience.module.css";
+
+export function ResultsExperience({ formId }: { formId: number }) {
+  const form = useForm(formId);
+  const summary = useQuery({ queryKey: [...formKeys.detail(formId), "summary"], queryFn: () => formApi.summary(formId), enabled: Number.isInteger(formId) && formId > 0 });
+  const [pageCursors, setPageCursors] = useState<(string | undefined)[]>([undefined]);
+  const [pageIndex, setPageIndex] = useState(0);
+  const pageCursor = pageCursors[pageIndex];
+  const responses = useQuery({ queryKey: [...formKeys.detail(formId), "responses", pageCursor], queryFn: () => formApi.responses(formId, pageCursor), enabled: Number.isInteger(formId) && formId > 0 });
+  const [selected, setSelected] = useState<ResponseDetail | null>(null);
+  const [responseError, setResponseError] = useState("");
+  const [activeTab, setActiveTab] = useState<"responses" | "insights">("responses");
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (selected) closeButton.current?.focus(); }, [selected]);
+
+  async function openResponse(id: number) {
+    setResponseError("");
+    try { setSelected(await formApi.response(formId, id)); }
+    catch (error) { setResponseError(error instanceof Error ? error.message : "Could not open response"); }
+  }
+
+  if (form.isPending) return <main className={styles.state} role="status">Loading results…</main>;
+  if (form.isError) return <main className={styles.state} role="alert"><p>{form.error.message}</p><button onClick={() => void form.refetch()}>Try again</button></main>;
+  const title = form.data.title;
+
+  return <main className={styles.page}>
+    <header className={styles.header}><Link href={`/forms/${formId}/edit`} className={styles.back}>‹ Builder</Link><span className={styles.crumb}>Results</span><Link href="/forms" className={styles.allForms}>All forms</Link></header>
+    <div className={styles.content}>
+      <div className={styles.titleRow}><div><p className={styles.eyebrow}>RESULTS</p><h1>{title}</h1></div><span className={`${styles.status} ${form.data.status === "published" ? styles.live : ""}`}>{form.data.status}</span></div>
+      <nav className={styles.tabs} role="tablist" aria-label="Results views"><button type="button" role="tab" aria-selected={activeTab === "responses"} onClick={() => setActiveTab("responses")}>Responses</button><button type="button" role="tab" aria-selected={activeTab === "insights"} onClick={() => setActiveTab("insights")}>Insights</button></nav>
+      {summary.isError && <p role="alert" className={styles.error}>{summary.error.message}</p>}
+      <section className={styles.metrics} aria-label="Response summary">
+        <article className={styles.metric}><span>Total responses</span><strong>{summary.data?.response_count ?? form.data.response_count}</strong></article>
+        <article className={styles.metric}><span>Questions</span><strong>{summary.data?.questions.length ?? form.data.questions.length}</strong></article>
+        <article className={styles.metric}><span>Answers recorded</span><strong>{summary.data?.questions.reduce((total, question) => total + question.answered, 0) ?? 0}</strong></article>
+      </section>
+      {activeTab === "responses" && <section className={styles.resultsSection}>
+        <div className={styles.sectionHeading}><div><h2>Responses</h2><p>Individual submissions to your form</p></div><button className={styles.refresh} onClick={() => { void summary.refetch(); void responses.refetch(); }}>Refresh</button></div>
+        {responses.isPending ? <p className={styles.empty}>Loading responses…</p> : responses.isError ? <div className={styles.empty} role="alert"><p>{responses.error.message}</p><button onClick={() => void responses.refetch()}>Try again</button></div> : responses.data.items.length === 0 ? <div className={styles.empty}><span aria-hidden="true">◌</span><h3>No responses yet</h3><p>Share your published form to start collecting responses.</p></div> : <div className={styles.responseTableWrap}><table className={styles.table}><thead><tr><th>Response</th><th>Submitted</th>{form.data.questions.map((question) => <th key={question.id}>{question.title}</th>)}<th aria-label="Open"></th></tr></thead><tbody>{responses.data.items.map((item, index) => <tr key={item.id}><td><button className={styles.responseLink} onClick={() => void openResponse(item.id)}>Response {pageIndex * 25 + responses.data!.items.length - index}</button></td><td>{new Date(item.completed_at).toLocaleString()}</td>{form.data.questions.map((question) => <td key={question.id}>{displayQuestionAnswer(question, item.answers[String(question.id)])}</td>)}<td><button className={styles.openButton} aria-label={`View response ${item.id}`} onClick={() => void openResponse(item.id)}>→</button></td></tr>)}</tbody></table></div>}
+        {(pageIndex > 0 || responses.data?.next_cursor) && <div className={styles.pagination}><button className={styles.moreButton} disabled={pageIndex === 0} onClick={() => setPageIndex((index) => Math.max(0, index - 1))}>Previous</button><span>Page {pageIndex + 1}</span><button className={styles.moreButton} disabled={!responses.data?.next_cursor} onClick={() => { if (!responses.data?.next_cursor) return; setPageCursors((cursors) => [...cursors.slice(0, pageIndex + 1), responses.data!.next_cursor!]); setPageIndex((index) => index + 1); }}>Next</button></div>}
+      </section>}
+      {activeTab === "insights" && <section className={styles.statsSection}><h2>Question summary</h2>{summary.isPending ? <p>Calculating summary…</p> : summary.data?.questions.length ? <div className={styles.statsGrid}>{summary.data.questions.map((question) => <article className={styles.statCard} key={question.question_id}><p className={styles.questionType}>{question.type.replaceAll("_", " ")}</p><h3>{question.title}</h3><p className={styles.answered}>{question.answered} answers</p>{question.average !== null && <p className={styles.average}>{question.type === "rating" ? "Average rating" : "Average value"} <strong>{question.average.toFixed(1)}</strong></p>}{question.buckets.length > 0 && <div className={styles.buckets}>{question.buckets.map((bucket) => <div className={styles.bucket} key={bucket.key}><span>{bucket.label}</span><div className={styles.track}><i style={{ width: `${Math.min(100, bucket.pct)}%` }} /></div><small>{bucket.count} · {bucket.pct}%</small></div>)}</div>}{question.recent.length > 0 && <div className={styles.recentAnswers}><strong>Recent answers</strong>{question.recent.map((answer, index) => <p key={`${question.question_id}-${index}`}>{formatAnswer(answer)}</p>)}</div>}</article>)}</div> : <p className={styles.noStats}>Question summaries will appear when people submit responses.</p>}</section>}
+    </div>
+    {responseError && <div className={styles.notice} role="alert">{responseError}<button onClick={() => setResponseError("")}>Dismiss</button></div>}
+    {selected && <div className={styles.drawerBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="response-heading" onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setSelected(null); } else if (event.key === "Tab") { const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button:not([disabled]),a[href],input:not([disabled]),[tabindex='-1']")); const first = items[0]; const last = items[items.length - 1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); } } }}><header><div><p>SUBMISSION</p><h2 id="response-heading">Response {selected.id}</h2></div><button ref={closeButton} aria-label="Close response" onClick={() => setSelected(null)}>×</button></header><p className={styles.submitted}>Submitted {new Date(selected.completed_at).toLocaleString()} · Version {selected.version}</p><div className={styles.answerList}>{selected.snapshot.questions.map((question) => <article key={question.id}><h3>{question.title}</h3><p>{displayQuestionAnswer(question, selected.answers[String(question.id)])}</p></article>)}</div></aside></div>}
+  </main>;
+}
+
+function formatAnswer(value: unknown): string {
+  if (value === undefined || value === null || value === "") return "No answer";
+  if (Array.isArray(value)) return value.map(formatAnswer).join(", ");
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+function displayQuestionAnswer(question: { type: string; config: Record<string, unknown> }, value: unknown): string {
+  if (value === undefined || value === null || value === "") return "No answer";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  const choices = Array.isArray(question.config.choices) ? question.config.choices : [];
+  const label = (ref: unknown) => {
+    const match = choices.find((item) => item && typeof item === "object" && "id" in item && item.id === ref);
+    return match && typeof match === "object" && "label" in match && typeof match.label === "string" ? match.label : String(ref);
+  };
+  if (Array.isArray(value)) return value.map(label).join(", ");
+  if (typeof value === "object" && "other" in value) return String(value.other);
+  if (question.type === "multiple_choice" || question.type === "dropdown") return label(value);
+  return formatAnswer(value);
+}

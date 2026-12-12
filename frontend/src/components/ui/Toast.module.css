@@ -1,0 +1,30 @@
+.toast {
+  position: fixed;
+  z-index: 100;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 35px rgb(20 35 31 / 15%);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.toast button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 20px;
+}
+.toast .action { width: auto; font-size: 13px; font-weight: 700; }
+
+.success { border-left: 4px solid #246f69; }
+.error { border-left: 4px solid #b42318; }
+.info { border-left: 4px solid #155c57; }
