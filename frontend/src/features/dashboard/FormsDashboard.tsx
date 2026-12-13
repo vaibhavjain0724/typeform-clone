@@ -180,7 +180,7 @@ export function FormsDashboard() {
           <section className={styles.formGrid} aria-label="Your forms" onClick={() => setActionMenuId(null)}>
             {forms.map((form) => (
               <article className={`${styles.formCard} ${actionMenuId === form.id ? styles.menuOpen : ""}`} key={form.id}>
-                <span className={styles.formTile} aria-hidden="true">▰</span>
+                <span className={styles.formTile} aria-hidden="true"><svg viewBox="0 0 42 38" role="presentation"><path d="M3 9.5A5.5 5.5 0 0 1 8.5 4H18l4 4h11.5A5.5 5.5 0 0 1 39 13.5v16a5.5 5.5 0 0 1-5.5 5.5h-25A5.5 5.5 0 0 1 3 29.5z" fill="#d7756c"/><path d="M3 15h36v14.5a5.5 5.5 0 0 1-5.5 5.5h-25A5.5 5.5 0 0 1 3 29.5z" fill="#c95c54"/></svg></span>
                 <div className={styles.cardHeader}>
                   <button className={styles.moreButton} aria-label={`Actions for ${form.title}`} aria-haspopup="menu" aria-expanded={actionMenuId === form.id} onClick={(event) => { event.stopPropagation(); setActionMenuId((id) => id === form.id ? null : form.id); }}>•••</button>
                 </div>

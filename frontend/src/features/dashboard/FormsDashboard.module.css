@@ -269,3 +269,17 @@
   .productNav .legend { margin-right: 2px; }
   .topbar > :global(.themeToggle) { margin: 8px 0 0 auto; }
 }
+.formTile { overflow: visible; border-radius: 0; background: transparent; }
+.formTile::before,.formTile::after { display: none; }
+.formTile svg { display: block; width: 100%; height: auto; }
+@media(max-width:680px) {
+  .topbar { position: sticky; top: 0; z-index: 12; }
+  .productNav { scrollbar-width: none; }
+  .productNav::-webkit-scrollbar { display: none; }
+  .formCard { grid-template-columns: 34px minmax(0,1fr) 30px; gap: 3px 10px; min-height: 70px; padding: 9px 10px; border-radius: 7px; }
+  .formTile { width: 32px; height: 32px; align-self: center; }
+  .formTitle { font-size: 15px; }
+  .formTitleCell { align-self: end; gap: 7px; }
+  .rowStat:nth-of-type(3) { text-align: left; }
+  .rowStat:nth-of-type(3)::before { content: "Responses · "; }
+}

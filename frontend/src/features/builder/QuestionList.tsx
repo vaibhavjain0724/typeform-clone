@@ -20,10 +20,11 @@ function SortableQuestion({ question, selected, onSelect }: { question: Question
   </div>;
 }
 
-export function QuestionList({ questions, selectedId, onSelect, onReorder, onAdd, welcomeEnabled, onAddWelcome, onEditEnding }: {
+export function QuestionList({ questions, selectedId, onSelect, onReorder, onAdd, welcomeEnabled, onAddWelcome, onEditEnding, mobileOpen = false, onClose }: {
   questions: Question[]; selectedId: number | null; onSelect: (id: number) => void;
   onReorder: (ids: number[]) => void; onAdd: (kind: QuestionKind) => void;
   welcomeEnabled: boolean; onAddWelcome: () => void; onEditEnding: () => void;
+  mobileOpen?: boolean; onClose?: () => void;
 }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
@@ -39,7 +40,8 @@ export function QuestionList({ questions, selectedId, onSelect, onReorder, onAdd
     onReorder(ids);
   }
 
-  return <aside className={styles.leftPane} aria-label="Questions">
+  return <aside className={`${styles.leftPane} ${mobileOpen ? styles.mobilePaneOpen : ""}`} aria-label="Questions" role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen ? true : undefined}>
+    <div className={styles.mobileDrawerHeader}><strong>Questions</strong><button type="button" aria-label="Close questions" onClick={onClose}>×</button></div>
     <button className={styles.modePicker} type="button" disabled title="Universal mode is a mock feature"><MockFeature>Universal mode</MockFeature><span aria-hidden="true">⌄</span></button>
     <div className={styles.paneHeading}><span>Pages</span></div>
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}>

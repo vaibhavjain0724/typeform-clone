@@ -175,3 +175,22 @@
 .tabs button:disabled { cursor: not-allowed; }
 .content { padding-top: 44px; }
 .performanceHeading { margin-top: 0; }
+@media(max-width:650px) {
+  .header { grid-template-columns: minmax(0,1fr) auto; grid-template-rows: 50px 42px; padding-inline: 12px; }
+  .breadcrumbs { gap: 7px; font-size: 12px; }
+  .headerActions { gap: 7px; }
+  .formNav { grid-row: 2; gap: 14px; }
+  .formNav a:nth-of-type(2),.formNav a:nth-of-type(3) { display: none; }
+  .formNav .legend { margin: 0 3px 0 0; padding: 5px 8px; font-size: 12px; }
+  .tabs { height: 46px; gap: 17px; padding-inline: 14px; }
+  .tabs button { font-size: 13px; }
+  .tabs button:first-child { display: none; }
+  .content { padding: 28px 14px 52px; }
+  .titleRow { align-items: center; gap: 8px; }
+  .titleRow h1 { max-width: calc(100vw - 110px); font-size: 27px; }
+  .status { padding: 5px 8px; font-size: 11px; }
+  .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .metric { min-height: 80px; padding: 13px; }
+  .metric span { font-size: 11px; }
+  .metric strong { font-size: 24px; }
+}

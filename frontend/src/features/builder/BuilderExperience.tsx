@@ -53,6 +53,7 @@ export function BuilderExperience({ formId, initialView = "content" }: { formId:
   const [shareUrl, setShareUrl] = useState("");
   const [publishing, setPublishing] = useState(false);
   const [builderView, setBuilderView] = useState<"content" | "share">(initialView);
+  const [mobilePanel, setMobilePanel] = useState<"questions" | "settings" | null>(null);
   const [designOpen, setDesignOpen] = useState(false);
   const [themeTab, setThemeTab] = useState<"gallery" | "my-themes">("gallery");
   const [shareMode, setShareMode] = useState<"link" | "email" | "web" | "targeted">("link");
@@ -64,6 +65,15 @@ export function BuilderExperience({ formId, initialView = "content" }: { formId:
     previewClose.current?.focus();
     return () => previous?.focus();
   }, [dialog]);
+
+  useEffect(() => {
+    if (!mobilePanel) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobilePanel(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mobilePanel]);
 
   useEffect(() => {
     if (query.data && hydratedId.current !== query.data.id) {
@@ -309,6 +319,8 @@ export function BuilderExperience({ formId, initialView = "content" }: { formId:
     </header>
 
     {builderView === "content" && <div className={styles.builderToolbar} aria-label="Builder tools">
+      <button className={styles.mobilePanelTrigger} type="button" aria-expanded={mobilePanel === "questions"} onClick={() => setMobilePanel(mobilePanel === "questions" ? null : "questions")}>Questions <span>{form.questions.length}</span></button>
+      <button className={styles.mobilePanelTrigger} type="button" aria-expanded={mobilePanel === "settings"} onClick={() => setMobilePanel(mobilePanel === "settings" ? null : "settings")}>Settings</button>
       <details className={styles.toolbarAddMenu}><summary>＋&nbsp; Add content</summary><div role="menu" aria-label="Add question type">{questionKinds.map((kind) => <button key={kind} type="button" role="menuitem" onClick={(event) => { void addQuestion(kind); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{questionTypeRegistry[kind].label}</button>)}</div></details>
       <button type="button" onClick={() => setDesignOpen(true)}>◉&nbsp; Design</button>
       <button type="button" onClick={() => { setPreviewSize("mobile"); setDialog("preview"); }} aria-label="Preview on mobile">▯</button>
@@ -319,14 +331,16 @@ export function BuilderExperience({ formId, initialView = "content" }: { formId:
       </span>
     </div>}
     {builderView === "content" ? <div className={styles.builderGrid} inert={publishing}>
-      <QuestionList questions={form.questions} selectedId={selectedId} onSelect={(id) => useBuilderStore.getState().selectQuestion(id)}
+      {mobilePanel && <button className={styles.mobileDrawerBackdrop} type="button" aria-label="Close panel" onClick={() => setMobilePanel(null)} />}
+      <QuestionList mobileOpen={mobilePanel === "questions"} onClose={() => setMobilePanel(null)} questions={form.questions} selectedId={selectedId} onSelect={(id) => { useBuilderStore.getState().selectQuestion(id); setMobilePanel(null); }}
         onReorder={(ids) => void reorderQuestions(ids)} onAdd={(kind) => void addQuestion(kind)}
         welcomeEnabled={Boolean(form.settings.welcome && typeof form.settings.welcome === "object" && (form.settings.welcome as Record<string, unknown>).enabled === true)}
-        onAddWelcome={addWelcomeScreen} onEditEnding={() => setSettingsTab("ending")} />
+        onAddWelcome={() => { addWelcomeScreen(); setMobilePanel(null); }} onEditEnding={() => { setSettingsTab("ending"); setMobilePanel("settings"); }} />
       {selectedQuestion ? <QuestionEditor question={selectedQuestion} onPatch={(patch) => patchQuestion(selectedQuestion.id, patch)}
         onDelete={() => void removeQuestion(selectedQuestion)} /> :
         <section className={styles.emptyCanvas}><div aria-hidden="true">✳</div><h1>Start with a question</h1><p>Add your first question to begin building the form.</p><button className={styles.canvasAddButton} onClick={() => void addQuestion("short_text")}>Add question</button></section>}
-      <aside className={styles.inspector}>
+      <aside className={`${styles.inspector} ${mobilePanel === "settings" ? styles.mobileInspectorOpen : ""}`} role={mobilePanel === "settings" ? "dialog" : undefined} aria-modal={mobilePanel === "settings" ? true : undefined} aria-label={mobilePanel === "settings" ? "Builder settings" : undefined}>
+        <div className={styles.mobileDrawerHeader}><strong>Settings</strong><button type="button" aria-label="Close settings" onClick={() => setMobilePanel(null)}>×</button></div>
         <div className={styles.inspectorTabs} role="tablist" aria-label="Builder panels">
           <button role="tab" aria-selected={settingsTab === "question"} onClick={() => setSettingsTab("question")}>Question</button>
           <button role="tab" aria-selected={settingsTab === "design"} onClick={() => setSettingsTab("design")}>Design</button>

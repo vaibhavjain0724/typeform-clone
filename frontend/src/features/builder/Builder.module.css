@@ -454,3 +454,69 @@
 .removeOption { height: 0; overflow: hidden; margin: 0 0 0 28px; padding: 0 7px; opacity: 0; font-size: 12px; transition: height 130ms ease,opacity 130ms ease,margin 130ms ease; }
 .choiceEditBlock:hover .removeOption,.choiceEditBlock:focus-within .removeOption { height: 24px; margin-top: 2px; opacity: 1; }
 @media(prefers-reduced-motion:reduce) { .choiceReorderActions button,.removeOption { transition: none; } }
+@media(max-width:760px) {
+  .builderTabs { gap: 10px; }
+  .builderTabs > a:nth-of-type(1),.builderTabs > a:nth-of-type(2) { display: none; }
+  .builderTabs .legend { margin: 0 4px 0 0; padding: 5px 8px; font-size: 12px; }
+  .leftPane { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-rows: auto auto auto; gap: 8px 10px; max-height: none; padding: 10px 12px; overflow: hidden; }
+  .modePicker { display: none; }
+  .leftPane .paneHeading { grid-column: 1; grid-row: 1; align-self: center; margin: 0; padding: 0; font-size: 13px; }
+  .questionList { grid-column: 1/-1; grid-row: 2; min-width: 0; gap: 8px; padding-bottom: 2px; }
+  .questionItem { flex: 0 0 min(68vw,250px); min-width: 0; max-width: none; height: 60px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  .questionName { font-size: 13px; }
+  .questionKind { font-size: 10px; }
+  .welcomeButton { grid-column: 1; grid-row: 3; width: auto; min-height: 36px; gap: 7px; margin: 0; padding-inline: 8px; border-style: solid; font-size: 12px; white-space: nowrap; }
+  .welcomeButton > span:last-child { width: 24px; height: 24px; margin-left: 2px; }
+  .endingsPanel { grid-column: 2; grid-row: 3; display: flex; min-height: 36px; align-items: center; gap: 7px; margin: 0; padding: 0; border: 0; }
+  .endingsHeading { gap: 5px; font-size: 12px; white-space: nowrap; }
+  .endingsHeading button { width: 26px; height: 26px; }
+  .endingItem { width: auto; min-height: 32px; margin: 0; padding-inline: 7px; border: 1px solid var(--line); background: var(--surface); font-size: 11px; white-space: nowrap; }
+  .leftPane > .addMenu { display: none; }
+  .builderGrid { grid-template-rows: auto minmax(270px,auto) minmax(220px,40dvh); }
+  .canvas { min-height: 270px; padding: 18px 12px; }
+  .questionCanvasCard { min-height: 0; padding: 22px 16px; }
+  .inlineQuestionHeading { gap: 9px; }
+  .questionTitleInput { font-size: clamp(21px,6vw,26px); line-height: 1.25; }
+  .previewControl { margin: 24px 0 0 30px; }
+  .inspector { height: auto; max-height: 48dvh; min-height: 0; overflow-y: auto; }
+  .inspectorTabs { top: 0; }
+}
+
+/* On narrow screens, keep the question canvas primary and put side tools in drawers. */
+.mobilePanelTrigger,.mobileDrawerHeader,.mobileDrawerBackdrop { display: none; }
+@media(max-width:760px) {
+  .builderGrid { position: relative; display: block; min-height: calc(100dvh - 178px); height: auto; overflow: visible; }
+  .builderToolbar { gap: 7px; }
+  .mobilePanelTrigger { display: inline-flex; flex: 0 0 auto; min-height: 34px; align-items: center; gap: 7px; padding: 0 10px; border: 1px solid var(--line); border-radius: 5px; color: var(--ink); background: var(--surface); font: inherit; font-size: 12px; white-space: nowrap; }
+  .mobilePanelTrigger[aria-expanded="true"] { border-color: #463d49; background: var(--surface-muted); }
+  .mobilePanelTrigger span { display: grid; min-width: 19px; height: 19px; place-items: center; border-radius: 10px; color: var(--ink-muted); background: var(--surface-muted); font-size: 11px; }
+  .leftPane { display: none; }
+  .leftPane.mobilePaneOpen { position: fixed; z-index: 42; inset: 0 auto 0 0; display: flex; width: min(340px,calc(100vw - 48px)); height: 100dvh; max-height: none; flex-direction: column; gap: 0; padding: 0 16px 20px; overflow-x: hidden; overflow-y: auto; border: 0; background: var(--surface); box-shadow: 14px 0 40px rgb(22 20 24 / 16%); }
+  .leftPane.mobilePaneOpen .mobileDrawerHeader { position: sticky; top: 0; z-index: 1; display: flex; flex: 0 0 58px; align-items: center; justify-content: space-between; margin: 0 -16px 14px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .mobileDrawerHeader strong { font-size: 15px; font-weight: 600; }
+  .mobileDrawerHeader button { width: 34px; height: 34px; border: 0; border-radius: 5px; color: var(--ink-muted); background: transparent; cursor: pointer; font-size: 25px; line-height: 1; }
+  .mobileDrawerHeader button:hover { background: var(--surface-muted); }
+  .leftPane.mobilePaneOpen .modePicker { display: flex; }
+  .leftPane.mobilePaneOpen .paneHeading { display: flex; margin: 20px 0 10px; font-size: 14px; }
+  .leftPane.mobilePaneOpen .questionList { display: grid; flex: 0 0 auto; grid-template-columns: 1fr; gap: 5px; overflow: visible; padding: 0; }
+  .leftPane.mobilePaneOpen .questionItem { width: 100%; min-width: 0; height: auto; min-height: 58px; flex-basis: auto; padding: 7px 9px; }
+  .leftPane.mobilePaneOpen .questionName { font-size: 13px; }
+  .leftPane.mobilePaneOpen .welcomeButton { width: 100%; min-height: 44px; margin-top: 16px; }
+  .leftPane.mobilePaneOpen .endingsPanel { display: block; min-height: 0; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .leftPane.mobilePaneOpen .endingsHeading { justify-content: space-between; font-size: 13px; }
+  .leftPane.mobilePaneOpen .endingItem { width: 100%; min-height: 42px; margin-top: 7px; padding-inline: 10px; font-size: 13px; }
+  .leftPane.mobilePaneOpen > .addMenu { display: block; margin-top: 16px; }
+  .mobileDrawerBackdrop { position: fixed; z-index: 41; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: rgb(24 22 26 / 34%); }
+  .inspector { display: none; }
+  .inspector.mobileInspectorOpen { position: fixed; z-index: 42; inset: 0 0 0 auto; display: flex; width: min(390px,calc(100vw - 36px)); height: 100dvh; max-height: none; min-height: 0; padding: 0 16px 20px; overflow-x: hidden; overflow-y: auto; border: 0; background: var(--surface); box-shadow: -14px 0 40px rgb(22 20 24 / 16%); }
+  .inspector.mobileInspectorOpen .mobileDrawerHeader { position: sticky; top: 0; z-index: 1; display: flex; flex: 0 0 58px; align-items: center; justify-content: space-between; margin: 0 -16px 0; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .inspector.mobileInspectorOpen .inspectorTabs { position: sticky; top: 58px; z-index: 1; flex: 0 0 auto; margin: 0 -16px 16px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .inspector.mobileInspectorOpen .inspectorTabs button { min-height: 46px; font-size: 13px; }
+  .canvas { min-height: calc(100dvh - 178px); padding: 24px 16px; }
+  .questionCanvasCard { width: 100%; }
+}
+@media(max-width:380px) {
+  .mobilePanelTrigger { padding-inline: 8px; font-size: 11px; }
+  .builderToolbar { gap: 5px; padding-inline: 7px; }
+  .builderToolbar > button { padding-inline: 8px; font-size: 11px; }
+}
